@@ -49,6 +49,8 @@ private let strings: [String: [AppLanguage: String]] = [
     "alert.ok": [.zh: "知道了", .en: "OK"],
     "history.title": [.zh: "检测历史", .en: "History"],
     "history.clear": [.zh: "清空", .en: "Clear"],
+    "history.showAll": [.zh: "展开全部", .en: "Show all"],
+    "history.showLess": [.zh: "收起", .en: "Show less"],
     "checked.at": [.zh: "检测时间：%@  ·  数据：ipwho.is + ip-api.com", .en: "Checked: %@  ·  Data: ipwho.is + ip-api.com"],
     "footer.prob.note": [.zh: "概率为估算值：依据检测信号综合判断，仅供参考", .en: "Probabilities are estimates based on detection signals, for reference only"],
     "footer.orig": [.zh: "乐何原创 · 仅供学习，禁止商业用途", .en: "Original by LeHe · For learning only, no commercial use"],
