@@ -308,7 +308,7 @@ struct ContentView: View {
                 InfoTile(icon: "number", title: "tile.asn".localized(lang), value: report.asn)
                 InfoTile(icon: "building.2", title: "tile.iptype".localized(lang), value: report.ipTypeText(lang: lang))
                 InfoTile(icon: "eye.slash", title: "tile.proxy".localized(lang), value: report.isProxy ? "bool.yes".localized(lang) : "bool.no".localized(lang), alert: report.isProxy)
-                InfoTile(icon: "server.rack", title: "tile.hosting".localized(lang), value: report.isHosting ? "bool.yes".localized(lang) : "bool.no".localized(lang), alert: report.isHosting)
+                InfoTile(icon: "server.rack", title: "tile.hosting".localized(lang), value: report.hostingText(lang: lang), alert: report.isHosting)
                 InfoTile(icon: "clock", title: "tile.timezone".localized(lang), value: report.timezone)
                 InfoTile(icon: "location", title: "tile.coords".localized(lang), value: coordinateText(report))
             }
