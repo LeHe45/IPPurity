@@ -225,6 +225,7 @@ function buildReport(who, api) {
     city: (who && who.city) || (api && api.city) || "-",
     timezone: (who && who.timezone && who.timezone.id) || (api && api.timezone) || "-",
     isp: (who && who.connection && who.connection.isp) || (api && api.isp) || "-",
+    org: (who && who.connection && who.connection.org) || (api && api.org) || "-",
     asn,
     latitude: (who && who.latitude) ?? (api && api.lat) ?? null,
     longitude: (who && who.longitude) ?? (api && api.lon) ?? null,
@@ -233,17 +234,33 @@ function buildReport(who, api) {
     isMobile: !!(api && api.mobile),
     checkedAt: new Date()
   };
+  // 统一判断：接口明确报机房，或运营商 / 机构名 / ASN 像是云厂商 / 机房段
+  // （与 iOS 版同一张关键词表；接口失败时靠它兜底，不再把“不知道”当成“不是”）
+  r.isDatacenter = r.isHosting || looksLikeDatacenter(r.org, r.isp, r.asn);
   let score = 100;
   const deductions = [];
   if (r.isProxy) { score -= 50; deductions.push(["检测到代理 / VPN / Tor 出口", 50]); }
-  if (r.isHosting) { score -= 40; deductions.push(["机房 / 数据中心 IP", 40]); }
+  if (r.isDatacenter) { score -= 40; deductions.push(["机房 / 数据中心 IP", 40]); }
   if (r.isMobile) { score -= 10; deductions.push(["移动蜂窝网络", 10]); }
   r.score = Math.max(0, score);
   r.level = levelFor(r.score);
   r.deductions = deductions;
   r.location = [r.country, r.region, r.city].filter(x => x && x !== "-").join(" · ") || "-";
-  r.ipType = r.isHosting ? "机房 / 数据中心" : r.isMobile ? "移动网络" : r.isProxy ? "代理出口" : "家庭宽带 / 住宅";
+  r.ipType = r.isDatacenter ? "机房 / 数据中心" : r.isMobile ? "移动网络" : r.isProxy ? "代理出口" : "家庭宽带 / 住宅";
   return r;
+}
+
+// 机房启发式：运营商 / 机构名 / ASN 里出现云厂商、机房关键词（与 iOS 版一字不差）
+const DC_KEYWORDS = [
+  "amazon", "google", "microsoft", "azure", "alibaba", "aliyun",
+  "tencent", "cloud", "digitalocean", "linode", "vultr", "ovh",
+  "hetzner", "choopa", "datacenter", "data center", "hosting",
+  "server", "oracle", "akamai", "cloudflare", "leaseweb",
+  "upcloud", "kamatera", "contabo", "dedicated", "colocation"
+];
+function looksLikeDatacenter(org, isp, asn) {
+  const text = ((org || "") + " " + (isp || "") + " " + (asn || "")).toLowerCase();
+  return DC_KEYWORDS.some(k => text.includes(k));
 }
 
 function render(r) {
@@ -266,7 +283,7 @@ function render(r) {
     ["# ASN", r.asn, false],
     ["&#127970; IP 类型", r.ipType, false],
     ["&#128683; 代理 / VPN", r.isProxy ? "是" : "否", r.isProxy],
-    ["&#128736; 机房 IP", r.isHosting ? "是" : "否", r.isHosting],
+    ["&#128736; 机房 IP", r.isDatacenter ? "是" : "否", r.isDatacenter],
     ["&#128338; 时区", r.timezone, false],
     ["&#128506; 经纬度", (r.latitude != null && r.longitude != null) ? r.latitude.toFixed(2) + ", " + r.longitude.toFixed(2) : "-", false]
   ];
@@ -322,7 +339,18 @@ async function checkIP(ip) {
     const who = await fetch("https://ipwho.is/" + target).then(r => r.json());
     if (who.success === false) throw new Error("查询失败");
     let api = null;
-    try { api = await fetch("/api/ipapi?ip=" + encodeURIComponent(who.ip)).then(r => r.json()); } catch (e) { api = null; }
+    // /api/ipapi 失败后等约 1 秒重试一次，两次都失败才认 null（接口返回 fail 也算失败）
+    async function fetchApi() {
+      try {
+        const d = await fetch("/api/ipapi?ip=" + encodeURIComponent(who.ip)).then(r => r.json());
+        return (d && d.status === "fail") ? null : d;
+      } catch (e) { return null; }
+    }
+    api = await fetchApi();
+    if (!api) {
+      await new Promise(res => setTimeout(res, 1000));
+      api = await fetchApi();
+    }
     const report = buildReport(who, api);
     render(report);
     saveHistory(report);
