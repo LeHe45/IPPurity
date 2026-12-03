@@ -1,10 +1,10 @@
 # IP纯度查询 · 多平台
 
 查一个 IP 干不干净：是不是代理 / VPN、是不是机房 IP、运营商和归属地，一眼看完。
-iOS 版 v1.1 起直接给出三个概率——纯度概率、机房概率、代理概率（估算值，依据检测信号综合判断）；
-五档：纯净、良好、一般、较差、污染；另有适用场景（AI / 电商 / 视频 / 游戏）和中英文切换。
-数据来源：双接口并行（ipwho.is 查地理/运营商/ASN；ip-api.com 查代理/机房/移动）。
-各设备详细参考资料见 [DEVICE-REFERENCE.md](DEVICE-REFERENCE.md)。
+打开就自动查本机 IP，也可以输入任意 IPv4 / IPv6 查。
+
+两个接口并行查询，免费、免 Key：**ipwho.is** 查地理位置、运营商、ASN；
+**ip-api.com** 查代理 / 机房 / 移动网络。ip-api.com 免费版限流 45 次/分钟。
 
 ## 声明
 
@@ -14,149 +14,129 @@ iOS 版 v1.1 起直接给出三个概率——纯度概率、机房概率、代�
 
 ## 版本总览
 
-| 版本 | 文件夹 | 状态（2026-12-03） | 一句话说明 |
+| 版本 | 形态 | 状态（2026-12-03） | 界面逻辑 |
 | --- | --- | --- | --- |
-| **iOS（iPhone App）** | **根目录（本目录）** | 代码完成；GitHub Actions 出包流程已通，见下「构建状态」 | SwiftUI，iOS 17+，未签名 .ipa 需自己签名安装 |
-| **网页版** | `~/workspace/ip-purity-web/` | 已上线可用（本机 + 公网隧道） | 任何浏览器打开即用，手机可添加到主屏幕 |
-| **Windows** | `windows/` | 工程完成，**未实编**（本机无 Windows / .NET） | .NET 8 WinForms，单文件 exe，打开即用 |
-| **Linux** | `linux/` | 完成，**已实测** | Python 标准库 CLI，可打单文件可执行程序 |
-| **macOS** | `macos/` | 骨架完成，**未实编**（3 处 iOS-only 代码待合入，本机无 Xcode） | 与 iOS 共享同一份 Swift 源码 |
-| Android | — | **已取消** | 2026-12-03 决定取消（本机编不出 APK），不再提供 |
+| **iOS（iPhone App）** | SwiftUI，iOS 17+ | **v1.1**，可用；未签名 .ipa，需自己签名安装 | 三个概率 + 适用场景 + 中英文切换 |
+| **网页版** | 任何浏览器打开即用 | v1.0，已上线；公网 https://20a22547f294fc.app.lhr.life（2026-12-03 21:34 隧道重连后复验 200） | 评分圆环 + 扣分明细 |
+| **Windows** | .NET 8 WinForms，单文件 exe | v1.0，工程完成，**未实编** | 评分圆环 + 扣分明细 |
+| **Linux** | Python 命令行 | 已实测 | 命令行输出评分 + 明细 |
+| **macOS** | Swift App，与 iOS 共用同一份源码 | 工程骨架；3 处 iOS 专属代码待合入，**未实编** | 评分圆环 + 扣分明细 |
 
-## 为什么 iOS 在根目录、网页版在外面
+> v1.1 的概率版目前只有 iOS：三个概率直接显示，不再用 100 分起扣的评分圆环。
+> 网页版、Windows、macOS 仍是 v1.0 的评分逻辑（100 分起扣：代理 -50、机房 -40、移动 -10，
+> 五档：纯净 ≥90、良好 70–89、一般 50–69、较差 30–49、污染 <30）。
+> Android 版已取消，不做。
 
-- **iOS 在根目录，是故意的**：GitHub 仓库与 Actions 工作流（`.github/workflows/ios.yml`）都指向仓库根目录
-  （`IPPurity.xcodeproj`、`IPPurity/`、`tools/` 都在根目录）。把 iOS 移进子文件夹会弄断工作流的路径，
-  所以 iOS 版就是根目录本身，**不要移动它**。本 README 的后半部分就是 iOS 版的详细说明。
-- **网页版在 `~/workspace/ip-purity-web/`，也是故意的**：它是一个独立跑着的服务（`server.py` + `index.html`，
-  端口 8768 + 公网隧道），跟 Xcode 工程不是一回事；放外面是为了一眼分清「工程」和「服务」。
-  它的详细说明在它自己的 `README.md` 里。
+## 界面展示
 
-## 共同逻辑
+### iOS · iPhone App（v1.1）
 
-### 纯度评分规则
+![iOS v1.1 界面预览：纯度概率 95% · 机房概率 5% · 代理概率 5%，适用场景四项均为可用](screenshots-new/ios-v11.png)
 
-100 分起扣：
+打开自动查本机 IP，也可以输入任意 IP 查询。v1.1 不再显示评分圆环和扣分，
+改成三个概率直接给——**纯度概率 / 机房概率 / 代理概率**，等级、结论、历史里的数字
+全部从这三个概率算出来，同一份结果里不会出现上面一个数、下面另一个数的情况。
+界面按紧凑布局排：当前 IP 和三个概率并在同一张卡里，三个概率横着排成一列；
+**适用场景**是 2×2 网格，AI 工具、电商平台、视频流媒体、游戏娱乐四类各给一个结论
+（可用 / 慎用 / 不建议）加一句话原因；再往下是位置、运营商、ASN、IP 类型等 8 项详情，
+和最近 20 条检测历史（默认只显示 3 条，点“展开全部”看完，点一条可重新检测）。右上角 **EN** 按钮切换中英文，
+国家名会跟着语言变（日本 / Japan），界面字体全部用系统字体。
 
-| 特征 | 扣分 |
-| --- | --- |
-| 代理 / VPN / Tor 出口 | -50 |
-| 机房 / 数据中心 IP | -40 |
-| 移动蜂窝网络 | -10 |
+适合：要在 iPhone 上查 IP 能不能过平台风控的人——注册、登录 AI 工具、电商、看视频、
+打游戏之前先看一眼这四个场景的结论。
 
-等级：90+ 纯净，70–89 良好，50–69 一般，30–49 较差，30 以下污染。
+> 上图是**界面预览（示例数据，一屏高度）**：按 `IPPurity/ContentView.swift` 的真实布局用 HTML
+> 渲染截屏，文字全部取自 `Localization.swift` 的真实文案；图中 IP
+>（203.0.113.45）是文档专用示例地址，位置、运营商等是配这套示例数据的展示值，
+> 不是某一次真实查询的结果。旧版评分圆环预览图已过时，不再使用。
+> iPhone 版是未签名的 .ipa，装机需要自己签名（ESign / AltStore / 爱思助手等）。
 
-### 数据来源（免费、无需 Key）
+### 网页版 · 任何浏览器打开即用（v1.0）
 
-- **ipwho.is**（HTTPS）：地理位置、运营商、ASN
-- **ip-api.com**（HTTP）：代理 / 机房 / 移动检测
+![网页版实拍（手机尺寸）：本机 IPv6 检测结果 50 分 · 一般，代理扣 50 分](screenshots-new/web-mobile.png)
 
-两个接口并行查询，互相补全。ip-api.com 免费版只支持 HTTP（HTTPS 会失败）、限流 45 次/分钟，别连续狂点。
+不用安装，浏览器打开链接就能用，手机上可以“添加到主屏幕”，像 App 一样打开。
+点「本机 IP」查当前网络的出口 IP，或输入任意 IP 点「检测该 IP」。
+结果是一个评分圆环（0–100）加等级，下面列扣分明细和 8 项详情，历史存在浏览器本地，
+点一条可重新检测。网页版是混合架构：ipwho.is 由手机浏览器直连，
+ip-api.com 的代理 / 机房检测走服务端 `/api/ipapi` 代理（因为免费版 ip-api.com 不支持 HTTPS）。
 
-### 各版本入口
+适合：任何设备、不想装 App 的人；也是五个版本里唯一不用编译、不用签名的。
 
-- iOS：本文件后半部分
-- 网页版：[`~/workspace/ip-purity-web/README.md`](../ip-purity-web/README.md)
-- Windows：[`windows/README.md`](windows/README.md)
-- Linux：[`linux/README.md`](linux/README.md)
-- macOS：[`macos/README.md`](macos/README.md)
+> 上图是 **2026-12-03 新拍的实拍图**：本机服务 `http://localhost:8768/` 上真实跑出来的
+> 检测结果——本机出口 IPv6（Cloudflare 芝加哥节点）50 分 · 一般，
+> 因为 ip-api.com 判定它是代理出口，扣了 50 分。图中出现的 IP 是服务器的出口地址，
+> 不是某个用户的个人 IP。网页版仍是 v1.0 的评分逻辑，暂未升级到 v1.1 的概率版。
+> 公网地址走 localhost.run 免费隧道，域名每次重连会变，最新地址见
+> `~/workspace/ip-purity-web/localhost-run.log`；截至 2026-12-03 21:32，
+> 最新隧道地址 `https://04318698c9fe8f.app.lhr.life` 已断开（502），需重连后才可用。
 
----
+### Windows · 桌面版（v1.0）
 
-# iOS 版 · iPhone App（本目录）
+![Windows 版设计预览：查 8.8.8.8，10 分 · 污染](screenshots-new/windows-preview.png)
 
-## 功能
+.NET 8 WinForms 单文件 exe，双击打开就自动查本机 IP；输入框填任意 IP 点「检测该 IP」，
+或按回车。界面和 iPhone 版 v1.0 相同：大圆环是纯度评分（0–100），下面有等级、
+一句话建议、扣分明细、8 项详情卡片和检测历史（存到 `%APPDATA%\IPPurity\history.json`，
+最近 20 条，点一条重新检测），右上角「复制」一键复制当前 IP。
+首次运行被 SmartScreen 拦时点“更多信息 → 仍要运行”。
 
-- **本机 IP 一键检测**：打开 App 自动查当前网络的出口 IP
-- **任意 IP 查询**：输入 IPv4 / IPv6 地址查纯度
-- **纯度评分 0–100**：大圆环动画展示，等级分五档——纯净 / 良好 / 一般 / 较差 / 污染
-- **扣分明细**：代理 -50、机房 -40、移动网络 -10，每一项都列出来
-- **详情卡片**：位置、运营商、ASN、IP 类型、代理/VPN、机房、时区、经纬度
-- **检测历史**：最近 20 条自动保存，点一下重新检测
-- **一键复制 IP**
+适合：Windows 电脑上想有个桌面版随手查 IP 的人。
 
-## 界面截图
+> 上图是**设计预览图**（按 `MainForm.cs` / `ScoreRingControl.cs` 的真实代码忠实渲染：
+> 600×920 单窗口、深色主题、自绘评分环、2 列×4 行详情卡片），不是真机实拍——
+> 本机是 Linux，没有 Windows 也没有 .NET，不能实跑截图。图中数据是 2026-12-03 实测的
+> `8.8.8.8` 真实结果（10 分 · 污染：代理 -50、机房 -40），与网页版实拍、Linux 实测一致。
 
-![iOS 版界面：查 8.8.8.8，10 分·污染](screenshots/ios-preview.png)
+### Linux · 命令行（已实测）
 
-上图是**设计预览图**（按 `ContentView.swift` / `Components.swift` 的真实代码忠实渲染：深色磨砂玻璃、四色光晕、
-评分圆环带刻度盘、卡片式扣分与详情），不是真机实拍——本机是 Linux 虚拟机，没有 Xcode 也没有 iPhone 模拟器。
-图中数据是 2026-12-03 实测的 `8.8.8.8` 真实结果（10 分·污染：代理 -50、机房 -40），与网页版实拍、Linux 实测一致。
+![Linux 版真实终端：python3 ip-purity.py 8.8.8.8，10 分 · 污染](screenshots-new/linux-terminal.png)
 
-## 设计
-
-深色主题 + 磨砂玻璃卡片 + 彩色评分圆环，图标是发光盾牌 + 雷达波。
-背景四色光晕缓慢漂移；评分圆环带刻度盘、辉光、数字滚动；等级下有五档刻度；建议和扣分做成卡片、扣分带 pill；
-详情卡片带图标底座、警示 tint；输入框聚焦亮边；按钮和卡片带投影描边。
-
-## 数据来源
-
-- **ipwho.is**（HTTPS）：地理位置、运营商、ASN
-- **ip-api.com**（HTTP）：代理 / 机房 / 移动检测
-
-ip-api.com 免费版只支持 HTTP，已在 `Info.plist` 里配好 ATS 例外（只放行 `ip-api.com` 这一个域名）。
-
-## 目录结构
-
-```
-IPPurity.xcodeproj/          Xcode 工程
-IPPurity/
-  IPPurityApp.swift          入口
-  ContentView.swift          主界面
-  IPModels.swift             数据模型 + 评分规则
-  IPService.swift            双接口查询 + 历史记录
-  Components.swift           评分圆环 / 卡片 / 按钮样式
-  Assets.xcassets/           图标 + 主题色
-  Info.plist                 （含 CFBundleIdentifier，见构建状态）
-.github/workflows/ios.yml   GitHub Actions 自动打包（无 Mac 也能出包）
-tools/                       图标 base64 分片（工作流里拼回 AppIcon）
-screenshots/                 界面截图（设计预览图）
-```
-
-## 环境要求
-
-- iOS 17.0+
-- Xcode 16+（只在有 Mac 时需要）
-- 纯 SwiftUI，无第三方依赖
-- Bundle ID：`com.ippurity.app`（Team 为空，需填你自己的；和别人撞了就改成你自己的，例如 `com.你的名字.ippurity`）
-
-## 构建状态（2026-12-03）
-
-- 工作流 `.github/workflows/ios.yml` 已在仓库里：push 到 main 自动触发，跑完在 Release 里发未签名的 `.ipa`，Artifacts 里也有。
-- 前两次构建失败：Archive 步骤报缺少 Bundle Identifier。查明是 `Info.plist` 里根本没有 `CFBundleIdentifier` 这一项，
-  而工程用的是文件版 `Info.plist`（`GENERATE_INFOPLIST_FILE=NO`），Xcode 不会自己补。已补上
-  `<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>`（提交 `a05e4f9`），构建 #3 已触发。
-- **以 Actions 页最新结果为准**：https://github.com/LeHe45/IPPurity/actions ——看到绿色的对勾、Release 里出现
-  `IPPurity-unsigned.ipa` 才算编出来了。
-
-## 做出 .ipa 的方法
-
-### 方法 A：有 Mac + Xcode（最稳）
-
-1. 用 Xcode 打开 `IPPurity.xcodeproj`
-2. 左侧选 IPPurity target → Signing & Capabilities → Team 选你自己的开发者账号
-3. Bundle Identifier 默认是 `com.ippurity.app`，和别人撞了就改成你自己的（比如 `com.你的名字.ippurity`）
-4. 顶部设备选「Any iOS Device」，菜单 Product → Archive
-5. Archive 完成后点 Distribute App → Ad Hoc 或 Development → 导出得到 `.ipa`
-6. 用爱思助手、ESign、AltStore 等装到手机上
-
-个人免费 Apple ID 也能签：有效期 7 天，到期重新签一次再装。
-
-### 方法 B：没有 Mac（GitHub Actions 自动打包）
-
-1. 在 GitHub 新建一个仓库，把这个项目整个传上去
-2. push 到 main 就自动触发 `Build unsigned IPA`（或点 Actions → 选它 → Run workflow 手动触发）
-3. 跑完后在 Releases 里下载 `IPPurity-unsigned.ipa`（Artifacts 里也有同名文件）
-4. 用你自己的签名工具签名安装（ESign、AltStore、Scarlet、GBox、爱思助手都可以）
-
-**注意：编出来的是未签名的 `.ipa`，必须签名才能装到手机上。**
-
-### 方法 C：Mac 命令行
+纯 Python 标准库写的命令行工具，不用装任何第三方包：
 
 ```bash
-xcodebuild -project IPPurity.xcodeproj -scheme IPPurity \
-  -configuration Release -destination 'generic/platform=iOS' \
-  -archivePath build/IPPurity.xcarchive archive
+python3 ip-purity.py              # 查本机 IP
+python3 ip-purity.py 8.8.8.8      # 查指定 IP
+python3 ip-purity.py --history    # 看历史（最多 20 条）
+python3 ip-purity.py --clear-history   # 清空历史
+python3 ip-purity.py 8.8.8.8 --copy    # 查完把 IP 复制到剪贴板
 ```
 
-再把 `.xcarchive/Products/Applications/IPPurity.app` 装进 `Payload/` 文件夹打成 zip 改后缀 `.ipa`，签名后安装。
+输出是纯文字：先给分数和等级，再列扣分明细（代理 -50、机房 -40、移动 -10），
+然后是位置、邮编、时区、运营商、组织、ASN、经纬度、IP 类型、代理 / 机房 / 移动
+三项是否，最后是一句话建议。历史存在 `~/.config/ippurity/history.json`。
+也可以用 `build.sh` 打成单文件可执行程序（需要 PyInstaller）。
+
+适合：Linux 服务器、脚本里调用、终端里随手查。
+
+> 上图是**真实终端截图**：`python3 ip-purity.py 8.8.8.8` 的实际输出，
+> 10 分 · 污染（代理 -50、机房 -40），Google LLC、AS15169，与网页版、Windows 版
+> 查同一个 IP 的结果一致。
+
+### macOS · 桌面版（工程骨架）
+
+![macOS 版设计预览：查 8.8.8.8，10 分 · 污染](screenshots-new/macos-preview.png)
+
+原生 macOS App，与 iPhone 版共用同一份 Swift 源码（5 个 Swift 文件用相对路径引用
+`../IPPurity/` 下的原文件，只此一份，不会两份漂移），工程是手写的 `.xcodeproj`，
+在 Mac 上用 Xcode 打开即可构建，产物为 `IPPurity-macOS.app`。
+功能与 iOS 版 v1.0 一致：本机 IP 一键检测、任意 IP 查询、评分圆环、扣分明细、
+详情卡片、检测历史、一键复制。
+
+适合：Mac 用户，用 Xcode 自己构建安装。
+
+> 上图是**设计预览图**，不是真机实拍——本机没有 Mac，不能实跑截图。
+> 图中数据是 2026-12-03 实测的 `8.8.8.8` 真实结果（10 分 · 污染），与其他版本一致。
+> 目前还是工程骨架：3 处 iOS 专属代码待合入（修复方案在 `macos/PASTEBOARD-NOTE.md`），
+> 合入后才能在 Mac 上实编。
+
+## 数据来源与限制
+
+- 位置、运营商、ASN 来自 **ipwho.is**（HTTPS，免费免 Key）；代理 / 机房 / 移动来自
+  **ip-api.com**（免费版只有 HTTP，限流 45 次/分钟）。
+- iOS v1.1 的三个概率是**估算值**：机房 flag 为真取 95、运营商像云厂商取 80、否则取 5；
+  代理为真取 95、否则取 5；纯度按干净 95、移动 75、疑似机房段 45、机房 10、代理 5、
+  代理+机房 3 估算。依据检测信号综合判断，仅供参考，不是实测统计。
+- 检测历史只存在本机（iOS 20 条、网页版 localStorage、Windows
+  `%APPDATA%\IPPurity\history.json`、Linux `~/.config/ippurity/history.json`），
+  不上传到任何服务器。
