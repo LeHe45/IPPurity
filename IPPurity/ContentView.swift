@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var isEditing = false
     @State private var drift = false
     @State private var pulsing = false
+    @State private var showAllHistory = false
 
     private var lang: AppLanguage { langManager.language }
 
@@ -18,7 +19,7 @@ struct ContentView: View {
             let isNarrow = screenW < 360
             let isShort = screenH < 700
             let hPad: CGFloat = isNarrow ? 16 : 20
-            let vSpace: CGFloat = isShort ? 14 : 20
+            let vSpace: CGFloat = isShort ? 10 : 14
             ZStack {
                 background(size: geo.size)
                 ScrollView(showsIndicators: false) {
@@ -38,8 +39,8 @@ struct ContentView: View {
                         footer
                     }
                     .padding(.horizontal, hPad)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
+                    .padding(.top, 4)
+                    .padding(.bottom, 20)
                 }
             }
         }
@@ -214,64 +215,56 @@ struct ContentView: View {
     // MARK: - 检测结果：概率直接给，全部数字同源
     private func resultView(_ report: IPReport) -> some View {
         let items = report.scenarios(lang: lang)
-        return VStack(spacing: 16) {
-            // 当前 IP
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(report.level.color)
-                            .frame(width: 7, height: 7)
-                            .shadow(color: report.level.color.opacity(0.8), radius: 4, x: 0, y: 0)
-                        Text("current.ip".localized(lang))
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.5))
-                    }
+        return VStack(spacing: 14) {
+            // 当前 IP + 三个概率 + 结论（并在一张卡里：等级、建议、历史里的数字都从这三个概率来，不会各说各话）
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(report.level.color)
+                        .frame(width: 7, height: 7)
+                        .shadow(color: report.level.color.opacity(0.8), radius: 4, x: 0, y: 0)
                     Text(report.ip)
-                        .font(.system(size: 24, weight: .bold, design: .monospaced))
+                        .font(.system(size: 20, weight: .bold, design: .monospaced))
                         .lineLimit(1)
                         .minimumScaleFactor(0.45)
                         .foregroundColor(.white)
+                    Spacer()
+                    Button {
+                        UIPasteboard.general.string = report.ip
+                        copied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                    } label: {
+                        Label(copied ? "copied".localized(lang) : "copy".localized(lang), systemImage: copied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(copied ? report.level.color : .white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(copied ? report.level.color.opacity(0.15) : Color.white.opacity(0.1))
+                            .clipShape(Capsule())
+                    }
                 }
-                Spacer()
-                Button {
-                    UIPasteboard.general.string = report.ip
-                    copied = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-                } label: {
-                    Label(copied ? "copied".localized(lang) : "copy".localized(lang), systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(copied ? report.level.color : .white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(copied ? report.level.color.opacity(0.15) : Color.white.opacity(0.1))
-                        .clipShape(Capsule())
+                Divider().background(Color.white.opacity(0.08))
+                HStack(spacing: 12) {
+                    ProbabilityCell(
+                        title: "prob.purity".localized(lang),
+                        value: report.purityProbability,
+                        color: report.level.color
+                    )
+                    ProbabilityCell(
+                        title: "prob.hosting".localized(lang),
+                        value: report.hostingProbability,
+                        color: report.hostingProbability >= 80
+                            ? Color(red: 1.00, green: 0.55, blue: 0.20)
+                            : Color(red: 0.30, green: 0.80, blue: 0.85)
+                    )
+                    ProbabilityCell(
+                        title: "prob.proxy".localized(lang),
+                        value: report.proxyProbability,
+                        color: report.proxyProbability >= 80
+                            ? Color(red: 1.00, green: 0.30, blue: 0.35)
+                            : Color(red: 0.30, green: 0.80, blue: 0.85)
+                    )
                 }
-            }
-            .padding(16)
-            .glassCard()
-
-            // 三个概率 + 结论（等级、建议、历史里的数字都从这三个概率来，不会各说各话）
-            VStack(alignment: .leading, spacing: 16) {
-                ProbabilityRow(
-                    title: "prob.purity".localized(lang),
-                    value: report.purityProbability,
-                    color: report.level.color
-                )
-                ProbabilityRow(
-                    title: "prob.hosting".localized(lang),
-                    value: report.hostingProbability,
-                    color: report.hostingProbability >= 80
-                        ? Color(red: 1.00, green: 0.55, blue: 0.20)
-                        : Color(red: 0.30, green: 0.80, blue: 0.85)
-                )
-                ProbabilityRow(
-                    title: "prob.proxy".localized(lang),
-                    value: report.proxyProbability,
-                    color: report.proxyProbability >= 80
-                        ? Color(red: 1.00, green: 0.30, blue: 0.35)
-                        : Color(red: 0.30, green: 0.80, blue: 0.85)
-                )
                 HStack(alignment: .top, spacing: 10) {
                     Text(report.level.displayName(lang))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -291,26 +284,25 @@ struct ContentView: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(14)
             .glassCard()
 
-            // 适用场景
+            // 适用场景（2×2 网格，省一半高度）
             VStack(alignment: .leading, spacing: 12) {
                 Text("scenarios.title".localized(lang))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(.white)
-                ForEach(items) { item in
-                    ScenarioRow(result: item, lang: lang)
-                    if item.id != items.last?.id {
-                        Divider().background(Color.white.opacity(0.08))
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    ForEach(items) { item in
+                        ScenarioCell(result: item, lang: lang)
                     }
                 }
             }
-            .padding(16)
+            .padding(14)
             .glassCard()
 
             // 详情
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 InfoTile(icon: "mappin.and.ellipse", title: "tile.location".localized(lang), value: report.locationText(lang: lang).isEmpty ? "-" : report.locationText(lang: lang))
                 InfoTile(icon: "network", title: "tile.isp".localized(lang), value: report.isp)
                 InfoTile(icon: "number", title: "tile.asn".localized(lang), value: report.asn)
@@ -390,7 +382,7 @@ struct ContentView: View {
                     .font(.subheadline)
                     .foregroundColor(.white.opacity(0.6))
             }
-            ForEach(checker.history) { item in
+            ForEach(showAllHistory ? checker.history : Array(checker.history.prefix(3))) { item in
                 Button {
                     Task { await checker.check(ip: item.ip) }
                 } label: {
@@ -425,14 +417,23 @@ struct ContentView: View {
                     Divider().background(Color.white.opacity(0.08))
                 }
             }
+            if checker.history.count > 3 {
+                Button { showAllHistory.toggle() } label: {
+                    Text((showAllHistory ? "history.showLess" : "history.showAll").localized(lang))
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 2)
+            }
         }
-        .padding(16)
+        .padding(14)
         .glassCard()
     }
 
     // MARK: - 页脚
     private var footer: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             Rectangle()
                 .fill(Color.white.opacity(0.08))
                 .frame(height: 1)
