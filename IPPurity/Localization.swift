@@ -86,7 +86,6 @@ private let strings: [String: [AppLanguage: String]] = [
     "iptype.hosting": [.zh: "机房 / 数据中心", .en: "Datacenter"],
     "iptype.mobile": [.zh: "移动网络", .en: "Mobile network"],
     "iptype.proxy": [.zh: "代理出口", .en: "Proxy exit"],
-    "iptype.suspect": [.zh: "疑似机房", .en: "Suspected datacenter"],
     "iptype.home": [.zh: "家庭宽带 / 住宅", .en: "Home broadband"],
 
     // MARK: 适用场景
@@ -122,7 +121,6 @@ private let strings: [String: [AppLanguage: String]] = [
     "tile.coords": [.zh: "经纬度", .en: "Coordinates"],
     "bool.yes": [.zh: "是", .en: "Yes"],
     "bool.no": [.zh: "否", .en: "No"],
-    "bool.suspect": [.zh: "疑似", .en: "Suspected"],
 
     // MARK: 报错
     "err.invalid": [.zh: "IP 地址格式不正确", .en: "Invalid IP address format"],
