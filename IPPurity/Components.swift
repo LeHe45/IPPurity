@@ -58,6 +58,37 @@ struct ProbabilityRow: View {
     }
 }
 
+// MARK: - 概率小格：三列并排用（名称 + 大百分比 + 细进度条）
+struct ProbabilityCell: View {
+    let title: String
+    let value: Int
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.white.opacity(0.65))
+            Text("\(value)%")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .foregroundColor(color)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.08))
+                        .frame(height: 5)
+                    Capsule()
+                        .fill(color)
+                        .frame(width: geo.size.width * CGFloat(value) / 100, height: 5)
+                        .shadow(color: color.opacity(0.5), radius: 4, x: 0, y: 0)
+                }
+            }
+            .frame(height: 5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 // MARK: - 适用场景行：名称 + 状态 + 一句话原因
 struct ScenarioRow: View {
     let result: ScenarioResult
@@ -85,6 +116,42 @@ struct ScenarioRow: View {
                 .overlay(Capsule().stroke(result.status.color.opacity(0.35), lineWidth: 1))
         }
         .padding(.vertical, 4)
+    }
+}
+
+// MARK: - 适用场景小格：2×2 网格用（名称 + 状态 + 一句话原因）
+struct ScenarioCell: View {
+    let result: ScenarioResult
+    let lang: AppLanguage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(result.name)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.white)
+                Spacer()
+                Text(result.status.displayName(lang))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(result.status.color)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(result.status.color.opacity(0.14))
+                    .clipShape(Capsule())
+            }
+            Text(result.reason)
+                .font(.system(size: 12))
+                .foregroundColor(.white.opacity(0.55))
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.white.opacity(0.05))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(Color.white.opacity(0.07), lineWidth: 1)
+        )
     }
 }
 
