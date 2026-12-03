@@ -1,0 +1,53 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore app icon from base64
+        run: |
+          cat tools/AppIcon-1024.png.b64.part-* > tools/AppIcon-1024.png.b64
+          python3 -c "import base64; open('IPPurity/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png','wb').write(base64.b64decode(open('tools/AppIcon-1024.png.b64').read()))"
+          ls -la IPPurity/Assets.xcassets/AppIcon.appiconset/
+
+      - name: Archive (unsigned)
+        run: |
+          xcodebuild -project IPPurity.xcodeproj \
+            -scheme IPPurity \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/IPPurity.xcarchive \
+            archive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/IPPurity.xcarchive/Products/Applications/IPPurity.app Payload/
+          zip -r IPPurity-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPPurity-unsigned
+          path: IPPurity-unsigned.ipa
+
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "build-${{ github.run_number }}" IPPurity-unsigned.ipa \
+            --title "IPPurity build ${{ github.run_number }}" \
+            --notes "未签名的 .ipa，需自行签名后安装。"
