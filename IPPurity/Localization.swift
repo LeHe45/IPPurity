@@ -53,7 +53,7 @@ private let strings: [String: [AppLanguage: String]] = [
     "history.showLess": [.zh: "收起", .en: "Show less"],
     "checked.at": [.zh: "检测时间：%@  ·  数据：ipwho.is + ip-api.com", .en: "Checked: %@  ·  Data: ipwho.is + ip-api.com"],
     "footer.prob.note": [.zh: "概率为估算值：依据检测信号综合判断，仅供参考", .en: "Probabilities are estimates based on detection signals, for reference only"],
-    "footer.orig": [.zh: "乐何原创 · 仅供学习，禁止商业用途", .en: "Original by LeHe · For learning only, no commercial use"],
+    "footer.orig": [.zh: "乐何二次开发 · 仅供学习，禁止商业用途", .en: "Secondary development by LeHe · For learning only, no commercial use"],
     "footer.law": [.zh: "须符合中国大陆内地相应的法律法规，禁止从事违法行为", .en: "Use must comply with applicable laws in mainland China; illegal use is prohibited"],
     "footer.version": [.zh: "IPPurity · v1.1", .en: "IPPurity · v1.1"],
 
