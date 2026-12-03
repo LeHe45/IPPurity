@@ -1,0 +1,201 @@
+import SwiftUI
+
+// MARK: - 磨砂玻璃卡片：顶部高光 + 柔和投影
+extension View {
+    func glassCard() -> some View {
+        self
+            .background(
+                LinearGradient(
+                    colors: [Color.white.opacity(0.09), Color.white.opacity(0.04)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.22), Color.white.opacity(0.05)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            )
+            .shadow(color: Color.black.opacity(0.35), radius: 16, x: 0, y: 8)
+    }
+}
+
+// MARK: - 评分圆环：刻度盘 + 光晕 + 数字滚动
+struct ScoreRingView: View {
+    let score: Int
+    let level: PurityLevel
+    @State private var progress: CGFloat = 0
+    @State private var animatedScore: CGFloat = 0
+
+    private let ringSize: CGFloat = 216
+    private let lineWidth: CGFloat = 16
+
+    var body: some View {
+        ZStack {
+            // 刻度盘
+            ZStack {
+                ForEach(0..<60, id: \.self) { i in
+                    VStack {
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(Color.white.opacity(i % 5 == 0 ? 0.35 : 0.12))
+                            .frame(width: i % 5 == 0 ? 2 : 1, height: i % 5 == 0 ? 10 : 6)
+                        Spacer()
+                    }
+                    .frame(width: ringSize + 36, height: ringSize + 36)
+                    .rotationEffect(.degrees(Double(i) * 6))
+                }
+            }
+            // 光晕
+            Circle()
+                .fill(level.color.opacity(0.28))
+                .frame(width: ringSize - 30, height: ringSize - 30)
+                .blur(radius: 28)
+            // 轨道
+            Circle()
+                .stroke(Color.white.opacity(0.08), lineWidth: lineWidth)
+                .frame(width: ringSize, height: ringSize)
+            // 进度弧 + 辉光
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(
+                    AngularGradient(
+                        gradient: Gradient(colors: [level.color.opacity(0.5), level.color]),
+                        center: .center
+                    ),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .frame(width: ringSize, height: ringSize)
+                .shadow(color: level.color.opacity(0.55), radius: 12, x: 0, y: 0)
+                .animation(.easeOut(duration: 1.0), value: progress)
+            // 中央数字
+            VStack(spacing: 6) {
+                Text("\(Int(animatedScore))")
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [.white, .white.opacity(0.85)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    )
+                HStack(spacing: 6) {
+                    Image(systemName: levelIcon)
+                        .font(.system(size: 14, weight: .bold))
+                    Text(level.rawValue)
+                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                }
+                .foregroundColor(level.color)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(level.color.opacity(0.14))
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(level.color.opacity(0.35), lineWidth: 1))
+                Text("纯度评分 / 100")
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.5))
+            }
+        }
+        .frame(width: ringSize + 40, height: ringSize + 40)
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.0)) {
+                progress = CGFloat(score) / 100
+                animatedScore = CGFloat(score)
+            }
+        }
+        .onChange(of: score) { _, newValue in
+            withAnimation(.easeOut(duration: 1.0)) {
+                progress = CGFloat(newValue) / 100
+                animatedScore = CGFloat(newValue)
+            }
+        }
+    }
+
+    private var levelIcon: String {
+        switch level {
+        case .pure: return "checkmark.seal.fill"
+        case .good: return "checkmark.shield.fill"
+        case .fair: return "exclamationmark.shield.fill"
+        case .poor: return "exclamationmark.triangle.fill"
+        case .polluted: return "xmark.shield.fill"
+        }
+    }
+}
+
+// MARK: - 详情小卡片：图标底座 + 警示 tint
+struct InfoTile: View {
+    let icon: String
+    let title: String
+    let value: String
+    var alert: Bool = false
+
+    private var iconColor: Color {
+        alert ? .orange : Color(red: 0.45, green: 0.85, blue: 0.8)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(iconColor)
+                    .frame(width: 26, height: 26)
+                    .background(iconColor.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                Text(title)
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.55))
+            }
+            Text(value)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(alert ? .orange : .white)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(alert ? Color.orange.opacity(0.10) : Color.white.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(alert ? Color.orange.opacity(0.35) : Color.white.opacity(0.08), lineWidth: 1)
+        )
+    }
+}
+
+// MARK: - 按钮样式
+struct PrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .foregroundColor(.white)
+            .padding(.vertical, 13)
+            .background(
+                LinearGradient(
+                    colors: [Color(red: 0.1, green: 0.75, blue: 0.65), Color(red: 0.25, green: 0.5, blue: 1.0)],
+                    startPoint: .leading, endPoint: .trailing
+                )
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .shadow(color: Color(red: 0.1, green: 0.7, blue: 0.8).opacity(0.45), radius: 12, x: 0, y: 6)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+            .opacity(configuration.isPressed ? 0.9 : 1.0)
+    }
+}
+
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .foregroundColor(.white)
+            .padding(.vertical, 13)
+            .background(Color.white.opacity(0.1))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.15), lineWidth: 1))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+    }
+}
