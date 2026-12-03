@@ -46,6 +46,11 @@ struct IPReport: Identifiable, Codable, Equatable {
         return 95
     }
 
+    /// 统一判断：接口明确报机房，或运营商 / ASN 像是云厂商 / 机房段。
+    /// 界面所有结论（结论、类型、机房卡、场景）都从它算，不许各说各的。
+    /// 数字（机房概率 95/80/5、纯度 45）负责表达把握大小，文字只下结论。
+    var isDatacenter: Bool { isHosting || Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) }
+
     /// 疑似机房段：运营商 / 机构名 / ASN 里出现云厂商、机房关键词
     static func looksLikeDatacenter(org: String, isp: String, asn: String) -> Bool {
         let text = "\(org) \(isp) \(asn)".lowercased()
@@ -65,8 +70,7 @@ struct IPReport: Identifiable, Codable, Equatable {
     /// 一句话结论
     func verdict(lang: AppLanguage) -> String {
         if isProxy { return "verdict.proxy".localized(lang) }
-        if isHosting { return "verdict.hosting".localized(lang) }
-        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return "verdict.suspect".localized(lang) }
+        if isDatacenter { return "verdict.hosting".localized(lang) }
         if isMobile { return "verdict.mobile".localized(lang) }
         return "verdict.clean".localized(lang)
     }
@@ -84,24 +88,24 @@ struct IPReport: Identifiable, Codable, Equatable {
             ),
             ScenarioResult(
                 name: "scenario.ecommerce".localized(lang),
-                status: isProxy ? .no : (isHosting ? .no : (isMobile ? .caution : .ok)),
+                status: isProxy ? .no : (isDatacenter ? .no : (isMobile ? .caution : .ok)),
                 reason: isProxy
                     ? "reason.shop.no.proxy".localized(lang)
-                    : (isHosting
+                    : (isDatacenter
                         ? "reason.shop.no.hosting".localized(lang)
                         : (isMobile ? "reason.shop.caution".localized(lang) : "reason.shop.ok".localized(lang)))
             ),
             ScenarioResult(
                 name: "scenario.video".localized(lang),
-                status: isProxy ? .caution : (isHosting ? .caution : .ok),
+                status: isProxy ? .caution : (isDatacenter ? .caution : .ok),
                 reason: isProxy
                     ? "reason.video.caution.proxy".localized(lang)
-                    : (isHosting ? "reason.video.caution.hosting".localized(lang) : "reason.video.ok".localized(lang))
+                    : (isDatacenter ? "reason.video.caution.hosting".localized(lang) : "reason.video.ok".localized(lang))
             ),
             ScenarioResult(
                 name: "scenario.game".localized(lang),
-                status: (isProxy || isHosting) ? .caution : .ok,
-                reason: (isProxy || isHosting)
+                status: (isProxy || isDatacenter) ? .caution : .ok,
+                reason: (isProxy || isDatacenter)
                     ? "reason.game.caution".localized(lang)
                     : "reason.game.ok".localized(lang)
             ),
@@ -115,18 +119,10 @@ struct IPReport: Identifiable, Codable, Equatable {
     }
 
     func ipTypeText(lang: AppLanguage) -> String {
-        if isHosting { return "iptype.hosting".localized(lang) }
-        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return "iptype.suspect".localized(lang) }
+        if isDatacenter { return "iptype.hosting".localized(lang) }
         if isMobile { return "iptype.mobile".localized(lang) }
         if isProxy { return "iptype.proxy".localized(lang) }
         return "iptype.home".localized(lang)
-    }
-
-    /// 机房 IP 那格：明确机房 → 是；疑似机房段 → 疑似；否则 → 否，与类型保持一致
-    func hostingText(lang: AppLanguage) -> String {
-        if isHosting { return "bool.yes".localized(lang) }
-        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return "bool.suspect".localized(lang) }
-        return "bool.no".localized(lang)
     }
 
     // MARK: - 旧版遗留（不再展示，只保留以免历史版本编译断链）
