@@ -12,6 +12,7 @@
 		1A2B3C4D0000000000000012 /* IPModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D0000000000000023 /* IPModels.swift */; };
 		1A2B3C4D0000000000000013 /* IPService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D0000000000000024 /* IPService.swift */; };
 		1A2B3C4D0000000000000014 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D0000000000000025 /* Components.swift */; };
+		1A2B3C4D0000000000000036 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D0000000000000037 /* Localization.swift */; };
 		1A2B3C4D0000000000000015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D0000000000000026 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -22,6 +23,7 @@
 		1A2B3C4D0000000000000023 /* IPModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPModels.swift; sourceTree = "<group>"; };
 		1A2B3C4D0000000000000024 /* IPService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPService.swift; sourceTree = "<group>"; };
 		1A2B3C4D0000000000000025 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		1A2B3C4D0000000000000037 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		1A2B3C4D0000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1A2B3C4D0000000000000027 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -61,6 +63,7 @@
 				1A2B3C4D0000000000000023 /* IPModels.swift */,
 				1A2B3C4D0000000000000024 /* IPService.swift */,
 				1A2B3C4D0000000000000025 /* Components.swift */,
+				1A2B3C4D0000000000000037 /* Localization.swift */,
 				1A2B3C4D0000000000000026 /* Assets.xcassets */,
 				1A2B3C4D0000000000000027 /* Info.plist */,
 			);
@@ -140,6 +143,7 @@
 				1A2B3C4D0000000000000012 /* IPModels.swift in Sources */,
 				1A2B3C4D0000000000000013 /* IPService.swift in Sources */,
 				1A2B3C4D0000000000000014 /* Components.swift in Sources */,
+				1A2B3C4D0000000000000036 /* Localization.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
