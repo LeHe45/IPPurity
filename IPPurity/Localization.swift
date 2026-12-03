@@ -79,7 +79,6 @@ private let strings: [String: [AppLanguage: String]] = [
     "verdict.proxy": [.zh: "检测到代理出口，多数平台会重点审查。", .en: "Proxy exit detected, most platforms will scrutinize it."],
     "verdict.hosting": [.zh: "机房 IP，适合跑服务，不适合需要真人环境的场景。", .en: "Datacenter IP, good for servers, not for scenarios needing a real-user environment."],
     "verdict.mobile": [.zh: "移动网络 IP，纯度中等，日常使用没问题。", .en: "Mobile network IP, medium purity, fine for everyday use."],
-    "verdict.suspect": [.zh: "疑似机房段 IP，纯度一般。", .en: "Looks like a datacenter range, average purity."],
     "verdict.clean": [.zh: "干净的住宅 IP，适用面广。", .en: "A clean residential IP, broadly usable."],
 
     // MARK: IP 类型
