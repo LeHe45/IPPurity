@@ -1,1 +1,236 @@
-aW1wb3J0IEZvdW5kYXRpb24KaW1wb3J0IFN3aWZ0VUkKCi8vLyDkuIDmrKEgSVAg57qv5bqm5qOA5rWL55qE5a6M5pW05oql5ZGKCnN0cnVjdCBJUFJlcG9ydDogSWRlbnRpZmlhYmxlLCBDb2RhYmxlLCBFcXVhdGFibGUgewogICAgdmFyIGlkOiBTdHJpbmcgeyBpcCB9CiAgICBsZXQgaXA6IFN0cmluZwogICAgbGV0IGNvdW50cnk6IFN0cmluZwogICAgbGV0IGNvdW50cnlDb2RlOiBTdHJpbmcKICAgIGxldCByZWdpb246IFN0cmluZwogICAgbGV0IGNpdHk6IFN0cmluZwogICAgbGV0IHppcDogU3RyaW5nCiAgICBsZXQgbGF0aXR1ZGU6IERvdWJsZT8KICAgIGxldCBsb25naXR1ZGU6IERvdWJsZT8KICAgIGxldCB0aW1lem9uZTogU3RyaW5nCiAgICBsZXQgaXNwOiBTdHJpbmcKICAgIGxldCBvcmc6IFN0cmluZwogICAgbGV0IGFzbjogU3RyaW5nCiAgICBsZXQgaXNQcm94eTogQm9vbAogICAgbGV0IGlzSG9zdGluZzogQm9vbAogICAgbGV0IGlzTW9iaWxlOiBCb29sCiAgICBsZXQgY2hlY2tlZEF0OiBEYXRlCgogICAgLy8gTUFSSzogLSDmpoLnjofvvIjnlYzpnaLllK/kuIDnmoTmlbDmja7mnaXmupDvvIkKICAgIC8vIOeVjOmdouS4iueahOaJgOacieaVsOWtl+mDveS7jui/meS4ieS4quamgueOh+eul+WHuuadpe+8jOWQjOS4gOS7veaKpeWRiumHjOS4jeWPr+iDveWHuueOsAogICAgLy8g5LiK6Z2i5LiA5Liq5pWw44CB5LiL6Z2i5Y+m5LiA5Liq5pWw55qE5oOF5Ya144CC5qaC546H5piv5Lyw566X5YC877yM5LiN5piv5a6e5rWL57uf6K6h44CCCgogICAgLy8vIOacuuaIv+amgueOh++8mmlwLWFwaSDmmI7noa7miqXmnLrmiL/kuLogOTXvvJsKICAgIC8vLyDmsqHmiqXkvYbov5DokKXllYYgLyBBU04g5YOP5piv5LqR5Y6C5ZWGIC8g5py65oi/5q615Li6IDgw77yb5ZCm5YiZIDUKICAgIHZhciBob3N0aW5nUHJvYmFiaWxpdHk6IEludCB7CiAgICAgICAgaWYgaXNIb3N0aW5nIHsgcmV0dXJuIDk1IH0KICAgICAgICBpZiBTZWxmLmxvb2tzTGlrZURhdGFjZW50ZXIob3JnOiBvcmcsIGlzcDogaXNwLCBhc246IGFzbikgeyByZXR1cm4gODAgfQogICAgICAgIHJldHVybiA1CiAgICB9CgogICAgLy8vIOS7o+eQhuamgueOh++8mmlwLWFwaSDmiqXku6PnkIbkuLogOTXvvIzlkKbliJkgNQogICAgdmFyIHByb3h5UHJvYmFiaWxpdHk6IEludCB7IGlzUHJveHkgPyA5NSA6IDUgfQoKICAgIC8vLyDnuq/luqbmpoLnjofvvJrlubLlh4DkvY/lroUgOTXvvJvnp7vliqjnvZHnu5wgNzXvvJvnlpHkvLzmnLrmiL/mrrUgNDXvvJsKICAgIC8vLyDmnLrmiL8gMTDvvJvku6PnkIYgNe+8m+S7o+eQhiArIOacuuaIvyAzCiAgICB2YXIgcHVyaXR5UHJvYmFiaWxpdHk6IEludCB7CiAgICAgICAgaWYgaXNQcm94eSB7IHJldHVybiBpc0hvc3RpbmcgPyAzIDogNSB9CiAgICAgICAgaWYgaXNIb3N0aW5nIHsgcmV0dXJuIDEwIH0KICAgICAgICBpZiBTZWxmLmxvb2tzTGlrZURhdGFjZW50ZXIob3JnOiBvcmcsIGlzcDogaXNwLCBhc246IGFzbikgeyByZXR1cm4gNDUgfQogICAgICAgIGlmIGlzTW9iaWxlIHsgcmV0dXJuIDc1IH0KICAgICAgICByZXR1cm4gOTUKICAgIH0KCiAgICAvLy8g55aR5Ly85py65oi/5q6177ya6L+Q6JCl5ZWGIC8g5py65p6E5ZCNIC8gQVNOIOmHjOWHuueOsOS6keWOguWVhuOAgeacuuaIv+WFs+mUruivjQogICAgc3RhdGljIGZ1bmMgbG9va3NMaWtlRGF0YWNlbnRlcihvcmc6IFN0cmluZywgaXNwOiBTdHJpbmcsIGFzbjogU3RyaW5nKSAtPiBCb29sIHsKICAgICAgICBsZXQgdGV4dCA9ICJcKG9yZykgXChpc3ApIFwoYXNuKSIubG93ZXJjYXNlZCgpCiAgICAgICAgbGV0IGtleXdvcmRzID0gWwogICAgICAgICAgICAiYW1hem9uIiwgImdvb2dsZSIsICJtaWNyb3NvZnQiLCAiYXp1cmUiLCAiYWxpYmFiYSIsICJhbGl5dW4iLAogICAgICAgICAgICAidGVuY2VudCIsICJjbG91ZCIsICJkaWdpdGFsb2NlYW4iLCAibGlub2RlIiwgInZ1bHRyIiwgIm92aCIsCiAgICAgICAgICAgICJoZXR6bmVyIiwgImNob29wYSIsICJkYXRhY2VudGVyIiwgImRhdGEgY2VudGVyIiwgImhvc3RpbmciLAogICAgICAgICAgICAic2VydmVyIiwgIm9yYWNsZSIsICJha2FtYWkiLCAiY2xvdWRmbGFyZSIsICJsZWFzZXdlYiIsCiAgICAgICAgICAgICJ1cGNsb3VkIiwgImthbWF0ZXJhIiwgImNvbnRhYm8iLCAiZGVkaWNhdGVkIiwgImNvbG9jYXRpb24iLAogICAgICAgIF0KICAgICAgICByZXR1cm4ga2V5d29yZHMuY29udGFpbnMgeyB0ZXh0LmNvbnRhaW5zKCQwKSB9CiAgICB9CgogICAgLy8vIOetiee6p++8muWPquaMiee6r+W6puamgueOh+WIkuWIhgogICAgdmFyIGxldmVsOiBQdXJpdHlMZXZlbCB7IFB1cml0eUxldmVsLmxldmVsKGZvclB1cml0eTogcHVyaXR5UHJvYmFiaWxpdHkpIH0KCiAgICAvLy8g5LiA5Y+l6K+d57uT6K66CiAgICBmdW5jIHZlcmRpY3QobGFuZzogQXBwTGFuZ3VhZ2UpIC0+IFN0cmluZyB7CiAgICAgICAgaWYgaXNQcm94eSB7IHJldHVybiAidmVyZGljdC5wcm94eSIubG9jYWxpemVkKGxhbmcpIH0KICAgICAgICBpZiBpc0hvc3RpbmcgeyByZXR1cm4gInZlcmRpY3QuaG9zdGluZyIubG9jYWxpemVkKGxhbmcpIH0KICAgICAgICBpZiBTZWxmLmxvb2tzTGlrZURhdGFjZW50ZXIob3JnOiBvcmcsIGlzcDogaXNwLCBhc246IGFzbikgeyByZXR1cm4gInZlcmRpY3Quc3VzcGVjdCIubG9jYWxpemVkKGxhbmcpIH0KICAgICAgICBpZiBpc01vYmlsZSB7IHJldHVybiAidmVyZGljdC5tb2JpbGUiLmxvY2FsaXplZChsYW5nKSB9CiAgICAgICAgcmV0dXJuICJ2ZXJkaWN0LmNsZWFuIi5sb2NhbGl6ZWQobGFuZykKICAgIH0KCiAgICAvLy8g6YCC55So5Zy65pmv77yaQUkgLyDnlLXllYYgLyDop4bpopEgLyDmuLjmiI8KICAgIGZ1bmMgc2NlbmFyaW9zKGxhbmc6IEFwcExhbmd1YWdlKSAtPiBbU2NlbmFyaW9SZXN1bHRdIHsKICAgICAgICBsZXQgaG9zdGluZyA9IGhvc3RpbmdQcm9iYWJpbGl0eQogICAgICAgIHJldHVybiBbCiAgICAgICAgICAgIFNjZW5hcmlvUmVzdWx0KAogICAgICAgICAgICAgICAgbmFtZTogInNjZW5hcmlvLmFpIi5sb2NhbGl6ZWQobGFuZyksCiAgICAgICAgICAgICAgICBzdGF0dXM6IGlzUHJveHkgPyAubm8gOiAoaG9zdGluZyA+PSA4MCA/IC5jYXV0aW9uIDogLm9rKSwKICAgICAgICAgICAgICAgIHJlYXNvbjogaXNQcm94eQogICAgICAgICAgICAgICAgICAgID8gInJlYXNvbi5haS5ubyIubG9jYWxpemVkKGxhbmcpCiAgICAgICAgICAgICAgICAgICAgOiAoaG9zdGluZyA+PSA4MCA/ICJyZWFzb24uYWkuY2F1dGlvbiIubG9jYWxpemVkKGxhbmcpIDogInJlYXNvbi5haS5vayIubG9jYWxpemVkKGxhbmcpKQogICAgICAgICAgICApLAogICAgICAgICAgICBTY2VuYXJpb1Jlc3VsdCgKICAgICAgICAgICAgICAgIG5hbWU6ICJzY2VuYXJpby5lY29tbWVyY2UiLmxvY2FsaXplZChsYW5nKSwKICAgICAgICAgICAgICAgIHN0YXR1czogaXNQcm94eSA/IC5ubyA6IChpc0hvc3RpbmcgPyAubm8gOiAoaXNNb2JpbGUgPyAuY2F1dGlvbiA6IC5vaykpLAogICAgICAgICAgICAgICAgcmVhc29uOiBpc1Byb3h5CiAgICAgICAgICAgICAgICAgICAgPyAicmVhc29uLnNob3Aubm8ucHJveHkiLmxvY2FsaXplZChsYW5nKQogICAgICAgICAgICAgICAgICAgIDogKGlzSG9zdGluZwogICAgICAgICAgICAgICAgICAgICAgICA/ICJyZWFzb24uc2hvcC5uby5ob3N0aW5nIi5sb2NhbGl6ZWQobGFuZykKICAgICAgICAgICAgICAgICAgICAgICAgOiAoaXNNb2JpbGUgPyAicmVhc29uLnNob3AuY2F1dGlvbiIubG9jYWxpemVkKGxhbmcpIDogInJlYXNvbi5zaG9wLm9rIi5sb2NhbGl6ZWQobGFuZykpKQogICAgICAgICAgICApLAogICAgICAgICAgICBTY2VuYXJpb1Jlc3VsdCgKICAgICAgICAgICAgICAgIG5hbWU6ICJzY2VuYXJpby52aWRlbyIubG9jYWxpemVkKGxhbmcpLAogICAgICAgICAgICAgICAgc3RhdHVzOiBpc1Byb3h5ID8gLmNhdXRpb24gOiAoaXNIb3N0aW5nID8gLmNhdXRpb24gOiAub2spLAogICAgICAgICAgICAgICAgcmVhc29uOiBpc1Byb3h5CiAgICAgICAgICAgICAgICAgICAgPyAicmVhc29uLnZpZGVvLmNhdXRpb24ucHJveHkiLmxvY2FsaXplZChsYW5nKQogICAgICAgICAgICAgICAgICAgIDogKGlzSG9zdGluZyA/ICJyZWFzb24udmlkZW8uY2F1dGlvbi5ob3N0aW5nIi5sb2NhbGl6ZWQobGFuZykgOiAicmVhc29uLnZpZGVvLm9rIi5sb2NhbGl6ZWQobGFuZykpCiAgICAgICAgICAgICksCiAgICAgICAgICAgIFNjZW5hcmlvUmVzdWx0KAogICAgICAgICAgICAgICAgbmFtZTogInNjZW5hcmlvLmdhbWUiLmxvY2FsaXplZChsYW5nKSwKICAgICAgICAgICAgICAgIHN0YXR1czogKGlzUHJveHkgfHwgaXNIb3N0aW5nKSA/IC5jYXV0aW9uIDogLm9rLAogICAgICAgICAgICAgICAgcmVhc29uOiAoaXNQcm94eSB8fCBpc0hvc3RpbmcpCiAgICAgICAgICAgICAgICAgICAgPyAicmVhc29uLmdhbWUuY2F1dGlvbiIubG9jYWxpemVkKGxhbmcpCiAgICAgICAgICAgICAgICAgICAgOiAicmVhc29uLmdhbWUub2siLmxvY2FsaXplZChsYW5nKQogICAgICAgICAgICApLAogICAgICAgIF0KICAgIH0KCiAgICAvLy8g5L2N572u77ya5Zu95a625ZCN5oyJ5b2T5YmN6K+t6KiA5pys5Zyw5YyW77yISlAgLT4g5pel5pysIC8gSmFwYW7vvInvvIzln47luILjgIHlnLDljLrkv53mjIHljp/moLcKICAgIGZ1bmMgbG9jYXRpb25UZXh0KGxhbmc6IEFwcExhbmd1YWdlKSAtPiBTdHJpbmcgewogICAgICAgIGxldCBjb3VudHJ5TmFtZSA9IGxhbmcubG9jYWxlLmxvY2FsaXplZFN0cmluZyhmb3JSZWdpb25Db2RlOiBjb3VudHJ5Q29kZSkgPz8gY291bnRyeQogICAgICAgIHJldHVybiBbY291bnRyeU5hbWUsIHJlZ2lvbiwgY2l0eV0uZmlsdGVyIHsgISQwLmlzRW1wdHkgJiYgJDAgIT0gIi0iIH0uam9pbmVkKHNlcGFyYXRvcjogIiDCtyAiKQogICAgfQoKICAgIGZ1bmMgaXBUeXBlVGV4dChsYW5nOiBBcHBMYW5ndWFnZSkgLT4gU3RyaW5nIHsKICAgICAgICBpZiBpc0hvc3RpbmcgeyByZXR1cm4gImlwdHlwZS5ob3N0aW5nIi5sb2NhbGl6ZWQobGFuZykgfQogICAgICAgIGlmIGlzTW9iaWxlIHsgcmV0dXJuICJpcHR5cGUubW9iaWxlIi5sb2NhbGl6ZWQobGFuZykgfQogICAgICAgIGlmIGlzUHJveHkgeyByZXR1cm4gImlwdHlwZS5wcm94eSIubG9jYWxpemVkKGxhbmcpIH0KICAgICAgICByZXR1cm4gImlwdHlwZS5ob21lIi5sb2NhbGl6ZWQobGFuZykKICAgIH0KCiAgICAvLyBNQVJLOiAtIOaXp+eJiOmBl+eVme+8iOS4jeWGjeWxleekuu+8jOWPquS/neeVmeS7peWFjeWOhuWPsueJiOacrOe8luivkeaWremTvu+8iQogICAgLy8vIOaXp+ivhOWIhu+8mjEwMCDliIbotbfmiaMKICAgIHZhciBzY29yZTogSW50IHsKICAgICAgICB2YXIgcyA9IDEwMAogICAgICAgIGlmIGlzUHJveHkgeyBzIC09IDUwIH0KICAgICAgICBpZiBpc0hvc3RpbmcgeyBzIC09IDQwIH0KICAgICAgICBpZiBpc01vYmlsZSB7IHMgLT0gMTAgfQogICAgICAgIHJldHVybiBtYXgoMCwgcykKICAgIH0KCiAgICAvLy8g5pen5omj5YiG5piO57uGCiAgICB2YXIgZGVkdWN0aW9uczogWyh0aXRsZTogU3RyaW5nLCBwb2ludHM6IEludCldIHsKICAgICAgICB2YXIgaXRlbXM6IFsodGl0bGU6IFN0cmluZywgcG9pbnRzOiBJbnQpXSA9IFtdCiAgICAgICAgaWYgaXNQcm94eSB7IGl0ZW1zLmFwcGVuZCgoIuajgOa1i+WIsOS7o+eQhiAvIFZQTiAvIFRvciDlh7rlj6MiLCA1MCkpIH0KICAgICAgICBpZiBpc0hvc3RpbmcgeyBpdGVtcy5hcHBlbmQoKCLmnLrmiL8gLyDmlbDmja7kuK3lv4MgSVAiLCA0MCkpIH0KICAgICAgICBpZiBpc01vYmlsZSB7IGl0ZW1zLmFwcGVuZCgoIuenu+WKqOicgueqnee9kee7nCIsIDEwKSkgfQogICAgICAgIHJldHVybiBpdGVtcwogICAgfQp9CgovLy8g6YCC55So5Zy65pmv55qE5LiA6KGM57uT5p6cCnN0cnVjdCBTY2VuYXJpb1Jlc3VsdDogSWRlbnRpZmlhYmxlIHsKICAgIHZhciBpZDogU3RyaW5nIHsgbmFtZSB9CiAgICBsZXQgbmFtZTogU3RyaW5nCiAgICBsZXQgc3RhdHVzOiBTY2VuYXJpb1N0YXR1cwogICAgbGV0IHJlYXNvbjogU3RyaW5nCn0KCmVudW0gU2NlbmFyaW9TdGF0dXMgewogICAgY2FzZSBvaywgY2F1dGlvbiwgbm8KCiAgICB2YXIga2V5OiBTdHJpbmcgewogICAgICAgIHN3aXRjaCBzZWxmIHsKICAgICAgICBjYXNlIC5vazogcmV0dXJuICJzdGF0dXMub2siCiAgICAgICAgY2FzZSAuY2F1dGlvbjogcmV0dXJuICJzdGF0dXMuY2F1dGlvbiIKICAgICAgICBjYXNlIC5ubzogcmV0dXJuICJzdGF0dXMubm8iCiAgICAgICAgfQogICAgfQoKICAgIGZ1bmMgZGlzcGxheU5hbWUoXyBsYW5nOiBBcHBMYW5ndWFnZSkgLT4gU3RyaW5nIHsga2V5LmxvY2FsaXplZChsYW5nKSB9CgogICAgdmFyIGNvbG9yOiBDb2xvciB7CiAgICAgICAgc3dpdGNoIHNlbGYgewogICAgICAgIGNhc2UgLm9rOiByZXR1cm4gQ29sb3IocmVkOiAwLjIwLCBncmVlbjogMC44NSwgYmx1ZTogMC41NSkKICAgICAgICBjYXNlIC5jYXV0aW9uOiByZXR1cm4gQ29sb3IocmVkOiAxLjAwLCBncmVlbjogMC43NSwgYmx1ZTogMC4yNSkKICAgICAgICBjYXNlIC5ubzogcmV0dXJuIENvbG9yKHJlZDogMS4wMCwgZ3JlZW46IDAuMzAsIGJsdWU6IDAuMzUpCiAgICAgICAgfQogICAgfQp9CgplbnVtIFB1cml0eUxldmVsOiBTdHJpbmcsIENhc2VJdGVyYWJsZSB7CiAgICBjYXNlIHB1cmUgPSAi57qv5YeAIgogICAgY2FzZSBnb29kID0gIuiJr+WlvSIKICAgIGNhc2UgZmFpciA9ICLkuIDoiKwiCiAgICBjYXNlIHBvb3IgPSAi6L6D5beuIgogICAgY2FzZSBwb2xsdXRlZCA9ICLmsaHmn5MiCgogICAgdmFyIGtleTogU3RyaW5nIHsKICAgICAgICBzd2l0Y2ggc2VsZiB7CiAgICAgICAgY2FzZSAucHVyZTogcmV0dXJuICJsZXZlbC5wdXJlIgogICAgICAgIGNhc2UgLmdvb2Q6IHJldHVybiAibGV2ZWwuZ29vZCIKICAgICAgICBjYXNlIC5mYWlyOiByZXR1cm4gImxldmVsLmZhaXIiCiAgICAgICAgY2FzZSAucG9vcjogcmV0dXJuICJsZXZlbC5wb29yIgogICAgICAgIGNhc2UgLnBvbGx1dGVkOiByZXR1cm4gImxldmVsLnBvbGx1dGVkIgogICAgICAgIH0KICAgIH0KCiAgICBmdW5jIGRpc3BsYXlOYW1lKF8gbGFuZzogQXBwTGFuZ3VhZ2UpIC0+IFN0cmluZyB7IGtleS5sb2NhbGl6ZWQobGFuZykgfQoKICAgIHZhciBhZHZpY2VLZXk6IFN0cmluZyB7CiAgICAgICAgc3dpdGNoIHNlbGYgewogICAgICAgIGNhc2UgLnB1cmU6IHJldHVybiAiYWR2aWNlLnB1cmUiCiAgICAgICAgY2FzZSAuZ29vZDogcmV0dXJuICJhZHZpY2UuZ29vZCIKICAgICAgICBjYXNlIC5mYWlyOiByZXR1cm4gImFkdmljZS5mYWlyIgogICAgICAgIGNhc2UgLnBvb3I6IHJldHVybiAiYWR2aWNlLnBvb3IiCiAgICAgICAgY2FzZSAucG9sbHV0ZWQ6IHJldHVybiAiYWR2aWNlLnBvbGx1dGVkIgogICAgICAgIH0KICAgIH0KCiAgICBmdW5jIGFkdmljZShfIGxhbmc6IEFwcExhbmd1YWdlKSAtPiBTdHJpbmcgeyBhZHZpY2VLZXkubG9jYWxpemVkKGxhbmcpIH0KCiAgICAvLy8g5Y+q5oyJ57qv5bqm5qaC546H5YiS5YiG77yaOTUg57qv5YeAIC8gNzUg6Imv5aW9IC8gNDUg5LiA6IisIC8gMTAg6L6D5beuIC8gNSDlj4rku6XkuIvmsaHmn5MKICAgIHN0YXRpYyBmdW5jIGxldmVsKGZvclB1cml0eSBwdXJpdHk6IEludCkgLT4gUHVyaXR5TGV2ZWwgewogICAgICAgIHN3aXRjaCBwdXJpdHkgewogICAgICAgIGNhc2UgODUuLi4xMDA6IHJldHVybiAucHVyZQogICAgICAgIGNhc2UgNjAuLjw4NTogcmV0dXJuIC5nb29kCiAgICAgICAgY2FzZSAzMC4uPDYwOiByZXR1cm4gLmZhaXIKICAgICAgICBjYXNlIDguLjwzMDogcmV0dXJuIC5wb29yCiAgICAgICAgZGVmYXVsdDogcmV0dXJuIC5wb2xsdXRlZAogICAgICAgIH0KICAgIH0KCiAgICAvLy8g5pen54mI5YWl5Y+j77yI5oyJIDAtMTAwIOWIhuWIkuWIhu+8ie+8jOS/neeVmeWFvOWuuQogICAgc3RhdGljIGZ1bmMgbGV2ZWwoZm9yIHNjb3JlOiBJbnQpIC0+IFB1cml0eUxldmVsIHsKICAgICAgICBzd2l0Y2ggc2NvcmUgewogICAgICAgIGNhc2UgOTAuLi4xMDA6IHJldHVybiAucHVyZQogICAgICAgIGNhc2UgNzAuLjw5MDogcmV0dXJuIC5nb29kCiAgICAgICAgY2FzZSA1MC4uPDcwOiByZXR1cm4gLmZhaXIKICAgICAgICBjYXNlIDMwLi48NTA6IHJldHVybiAucG9vcgogICAgICAgIGRlZmF1bHQ6IHJldHVybiAucG9sbHV0ZWQKICAgICAgICB9CiAgICB9CgogICAgdmFyIGNvbG9yOiBDb2xvciB7CiAgICAgICAgc3dpdGNoIHNlbGYgewogICAgICAgIGNhc2UgLnB1cmU6IHJldHVybiBDb2xvcihyZWQ6IDAuMjAsIGdyZWVuOiAwLjg1LCBibHVlOiAwLjU1KQogICAgICAgIGNhc2UgLmdvb2Q6IHJldHVybiBDb2xvcihyZWQ6IDAuMzAsIGdyZWVuOiAwLjgwLCBibHVlOiAwLjg1KQogICAgICAgIGNhc2UgLmZhaXI6IHJldHVybiBDb2xvcihyZWQ6IDEuMDAsIGdyZWVuOiAwLjc1LCBibHVlOiAwLjI1KQogICAgICAgIGNhc2UgLnBvb3I6IHJldHVybiBDb2xvcihyZWQ6IDEuMDAsIGdyZWVuOiAwLjU1LCBibHVlOiAwLjIwKQogICAgICAgIGNhc2UgLnBvbGx1dGVkOiByZXR1cm4gQ29sb3IocmVkOiAxLjAwLCBncmVlbjogMC4zMCwgYmx1ZTogMC4zNSkKICAgICAgICB9CiAgICB9Cn0K
+import Foundation
+import SwiftUI
+
+/// 一次 IP 纯度检测的完整报告
+struct IPReport: Identifiable, Codable, Equatable {
+    var id: String { ip }
+    let ip: String
+    let country: String
+    let countryCode: String
+    let region: String
+    let city: String
+    let zip: String
+    let latitude: Double?
+    let longitude: Double?
+    let timezone: String
+    let isp: String
+    let org: String
+    let asn: String
+    let isProxy: Bool
+    let isHosting: Bool
+    let isMobile: Bool
+    let checkedAt: Date
+
+    // MARK: - 概率（界面唯一的数据来源）
+    // 界面上的所有数字都从这三个概率算出来，同一份报告里不可能出现
+    // 上面一个数、下面另一个数的情况。概率是估算值，不是实测统计。
+
+    /// 机房概率：ip-api 明确报机房为 95；
+    /// 没报但运营商 / ASN 像是云厂商 / 机房段为 80；否则 5
+    var hostingProbability: Int {
+        if isHosting { return 95 }
+        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return 80 }
+        return 5
+    }
+
+    /// 代理概率：ip-api 报代理为 95，否则 5
+    var proxyProbability: Int { isProxy ? 95 : 5 }
+
+    /// 纯度概率：干净住宅 95；移动网络 75；疑似机房段 45；
+    /// 机房 10；代理 5；代理 + 机房 3
+    var purityProbability: Int {
+        if isProxy { return isHosting ? 3 : 5 }
+        if isHosting { return 10 }
+        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return 45 }
+        if isMobile { return 75 }
+        return 95
+    }
+
+    /// 疑似机房段：运营商 / 机构名 / ASN 里出现云厂商、机房关键词
+    static func looksLikeDatacenter(org: String, isp: String, asn: String) -> Bool {
+        let text = "\(org) \(isp) \(asn)".lowercased()
+        let keywords = [
+            "amazon", "google", "microsoft", "azure", "alibaba", "aliyun",
+            "tencent", "cloud", "digitalocean", "linode", "vultr", "ovh",
+            "hetzner", "choopa", "datacenter", "data center", "hosting",
+            "server", "oracle", "akamai", "cloudflare", "leaseweb",
+            "upcloud", "kamatera", "contabo", "dedicated", "colocation",
+        ]
+        return keywords.contains { text.contains($0) }
+    }
+
+    /// 等级：只按纯度概率划分
+    var level: PurityLevel { PurityLevel.level(forPurity: purityProbability) }
+
+    /// 一句话结论
+    func verdict(lang: AppLanguage) -> String {
+        if isProxy { return "verdict.proxy".localized(lang) }
+        if isHosting { return "verdict.hosting".localized(lang) }
+        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return "verdict.suspect".localized(lang) }
+        if isMobile { return "verdict.mobile".localized(lang) }
+        return "verdict.clean".localized(lang)
+    }
+
+    /// 适用场景：AI / 电商 / 视频 / 游戏
+    func scenarios(lang: AppLanguage) -> [ScenarioResult] {
+        let hosting = hostingProbability
+        return [
+            ScenarioResult(
+                name: "scenario.ai".localized(lang),
+                status: isProxy ? .no : (hosting >= 80 ? .caution : .ok),
+                reason: isProxy
+                    ? "reason.ai.no".localized(lang)
+                    : (hosting >= 80 ? "reason.ai.caution".localized(lang) : "reason.ai.ok".localized(lang))
+            ),
+            ScenarioResult(
+                name: "scenario.ecommerce".localized(lang),
+                status: isProxy ? .no : (isHosting ? .no : (isMobile ? .caution : .ok)),
+                reason: isProxy
+                    ? "reason.shop.no.proxy".localized(lang)
+                    : (isHosting
+                        ? "reason.shop.no.hosting".localized(lang)
+                        : (isMobile ? "reason.shop.caution".localized(lang) : "reason.shop.ok".localized(lang)))
+            ),
+            ScenarioResult(
+                name: "scenario.video".localized(lang),
+                status: isProxy ? .caution : (isHosting ? .caution : .ok),
+                reason: isProxy
+                    ? "reason.video.caution.proxy".localized(lang)
+                    : (isHosting ? "reason.video.caution.hosting".localized(lang) : "reason.video.ok".localized(lang))
+            ),
+            ScenarioResult(
+                name: "scenario.game".localized(lang),
+                status: (isProxy || isHosting) ? .caution : .ok,
+                reason: (isProxy || isHosting)
+                    ? "reason.game.caution".localized(lang)
+                    : "reason.game.ok".localized(lang)
+            ),
+        ]
+    }
+
+    /// 位置：国家名按当前语言本地化（JP -> 日本 / Japan），城市、地区保持原样
+    func locationText(lang: AppLanguage) -> String {
+        let countryName = lang.locale.localizedString(forRegionCode: countryCode) ?? country
+        return [countryName, region, city].filter { !$0.isEmpty && $0 != "-" }.joined(separator: " · ")
+    }
+
+    func ipTypeText(lang: AppLanguage) -> String {
+        if isHosting { return "iptype.hosting".localized(lang) }
+        if isMobile { return "iptype.mobile".localized(lang) }
+        if isProxy { return "iptype.proxy".localized(lang) }
+        return "iptype.home".localized(lang)
+    }
+
+    // MARK: - 旧版遗留（不再展示，只保留以免历史版本编译断链）
+    /// 旧评分：100 分起扣
+    var score: Int {
+        var s = 100
+        if isProxy { s -= 50 }
+        if isHosting { s -= 40 }
+        if isMobile { s -= 10 }
+        return max(0, s)
+    }
+
+    /// 旧扣分明细
+    var deductions: [(title: String, points: Int)] {
+        var items: [(title: String, points: Int)] = []
+        if isProxy { items.append(("检测到代理 / VPN / Tor 出口", 50)) }
+        if isHosting { items.append(("机房 / 数据中心 IP", 40)) }
+        if isMobile { items.append(("移动蜂窝网络", 10)) }
+        return items
+    }
+}
+
+/// 适用场景的一行结果
+struct ScenarioResult: Identifiable {
+    var id: String { name }
+    let name: String
+    let status: ScenarioStatus
+    let reason: String
+}
+
+enum ScenarioStatus {
+    case ok, caution, no
+
+    var key: String {
+        switch self {
+        case .ok: return "status.ok"
+        case .caution: return "status.caution"
+        case .no: return "status.no"
+        }
+    }
+
+    func displayName(_ lang: AppLanguage) -> String { key.localized(lang) }
+
+    var color: Color {
+        switch self {
+        case .ok: return Color(red: 0.20, green: 0.85, blue: 0.55)
+        case .caution: return Color(red: 1.00, green: 0.75, blue: 0.25)
+        case .no: return Color(red: 1.00, green: 0.30, blue: 0.35)
+        }
+    }
+}
+
+enum PurityLevel: String, CaseIterable {
+    case pure = "纯净"
+    case good = "良好"
+    case fair = "一般"
+    case poor = "较差"
+    case polluted = "污染"
+
+    var key: String {
+        switch self {
+        case .pure: return "level.pure"
+        case .good: return "level.good"
+        case .fair: return "level.fair"
+        case .poor: return "level.poor"
+        case .polluted: return "level.polluted"
+        }
+    }
+
+    func displayName(_ lang: AppLanguage) -> String { key.localized(lang) }
+
+    var adviceKey: String {
+        switch self {
+        case .pure: return "advice.pure"
+        case .good: return "advice.good"
+        case .fair: return "advice.fair"
+        case .poor: return "advice.poor"
+        case .polluted: return "advice.polluted"
+        }
+    }
+
+    func advice(_ lang: AppLanguage) -> String { adviceKey.localized(lang) }
+
+    /// 只按纯度概率划分：95 纯净 / 75 良好 / 45 一般 / 10 较差 / 5 及以下污染
+    static func level(forPurity purity: Int) -> PurityLevel {
+        switch purity {
+        case 85...100: return .pure
+        case 60..<85: return .good
+        case 30..<60: return .fair
+        case 8..<30: return .poor
+        default: return .polluted
+        }
+    }
+
+    /// 旧版入口（按 0-100 分划分），保留兼容
+    static func level(for score: Int) -> PurityLevel {
+        switch score {
+        case 90...100: return .pure
+        case 70..<90: return .good
+        case 50..<70: return .fair
+        case 30..<50: return .poor
+        default: return .polluted
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .pure: return Color(red: 0.20, green: 0.85, blue: 0.55)
+        case .good: return Color(red: 0.30, green: 0.80, blue: 0.85)
+        case .fair: return Color(red: 1.00, green: 0.75, blue: 0.25)
+        case .poor: return Color(red: 1.00, green: 0.55, blue: 0.20)
+        case .polluted: return Color(red: 1.00, green: 0.30, blue: 0.35)
+        }
+    }
+}
