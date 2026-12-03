@@ -63,6 +63,7 @@ bash stop-web.sh       # 停服务
 ## 界面截图
 
 ![网页版实拍（手机尺寸）：本机 IPv6 检测结果 50 分 · 一般，代理扣 50 分](../screenshots-new/web-mobile.png)
+![网页版桌面尺寸](../web/screenshots/web-desktop.png)
 
 上图是 2026-12-03 的实拍图：本机服务上真实跑出来的检测结果——本机出口 IPv6（Cloudflare 芝加哥节点）50 分 · 一般，因为 ip-api.com 判定它是代理出口，扣了 50 分。图中出现的 IP 是服务器的出口地址，不是某个用户的个人 IP。
 
