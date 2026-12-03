@@ -109,7 +109,8 @@ final class IPChecker: ObservableObject {
             let (data, _) = try await apiData
             api = try JSONDecoder().decode(IPApiResponse.self, from: data)
         } catch {
-            // ip-api.com 偶发超时/失败时重试一次，避免“不知道”被当成“不是”
+            // ip-api.com 偶发超时/失败时重试一次，避免“不知道”被当成“不是”；
+            // 两次都失败时 api 保持 nil，后续按启发式判断，不直接判“不是”
             do {
                 try await Task.sleep(nanoseconds: 1_000_000_000)
                 let (data, _) = try await session.data(from: apiURL)
