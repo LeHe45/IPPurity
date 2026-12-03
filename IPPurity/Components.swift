@@ -29,11 +29,12 @@ extension View {
 struct ScoreRingView: View {
     let score: Int
     let level: PurityLevel
+    var size: CGFloat = 216
     @State private var progress: CGFloat = 0
     @State private var animatedScore: CGFloat = 0
 
-    private let ringSize: CGFloat = 216
-    private let lineWidth: CGFloat = 16
+    private var ringSize: CGFloat { size }
+    private var lineWidth: CGFloat { max(10, size * 0.074) }
 
     var body: some View {
         ZStack {
@@ -46,14 +47,14 @@ struct ScoreRingView: View {
                             .frame(width: i % 5 == 0 ? 2 : 1, height: i % 5 == 0 ? 10 : 6)
                         Spacer()
                     }
-                    .frame(width: ringSize + 36, height: ringSize + 36)
+                    .frame(width: ringSize * 1.17, height: ringSize * 1.17)
                     .rotationEffect(.degrees(Double(i) * 6))
                 }
             }
             // 光晕
             Circle()
                 .fill(level.color.opacity(0.28))
-                .frame(width: ringSize - 30, height: ringSize - 30)
+                .frame(width: ringSize * 0.86, height: ringSize * 0.86)
                 .blur(radius: 28)
             // 轨道
             Circle()
@@ -76,7 +77,7 @@ struct ScoreRingView: View {
             // 中央数字
             VStack(spacing: 6) {
                 Text("\(Int(animatedScore))")
-                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .font(.system(size: ringSize * 0.30, weight: .bold, design: .rounded))
                     .foregroundStyle(
                         LinearGradient(
                             colors: [.white, .white.opacity(0.85)],
@@ -87,7 +88,7 @@ struct ScoreRingView: View {
                     Image(systemName: levelIcon)
                         .font(.system(size: 14, weight: .bold))
                     Text(level.rawValue)
-                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .font(.system(size: ringSize * 0.088, weight: .bold, design: .rounded))
                 }
                 .foregroundColor(level.color)
                 .padding(.horizontal, 12)
@@ -100,7 +101,7 @@ struct ScoreRingView: View {
                     .foregroundColor(.white.opacity(0.5))
             }
         }
-        .frame(width: ringSize + 40, height: ringSize + 40)
+        .frame(width: ringSize * 1.19, height: ringSize * 1.19)
         .onAppear {
             withAnimation(.easeOut(duration: 1.0)) {
                 progress = CGFloat(score) / 100
