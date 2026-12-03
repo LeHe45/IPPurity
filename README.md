@@ -67,9 +67,8 @@ ip-api.com 的代理 / 机房检测走服务端 `/api/ipapi` 代理（因为免�
 > 检测结果——本机出口 IPv6（Cloudflare 芝加哥节点）50 分 · 一般，
 > 因为 ip-api.com 判定它是代理出口，扣了 50 分。图中出现的 IP 是服务器的出口地址，
 > 不是某个用户的个人 IP。网页版仍是 v1.0 的评分逻辑，暂未升级到 v1.1 的概率版。
-> 公网地址走 localhost.run 免费隧道，域名每次重连会变，最新地址见
-> `~/workspace/ip-purity-web/localhost-run.log`；截至 2026-12-03 21:32，
-> 最新隧道地址 `https://04318698c9fe8f.app.lhr.life` 已断开（502），需重连后才可用。
+> 网页版通过 localhost.run 免费隧道对外提供，地址每次重连会变，
+> 当前可用地址见上文「版本总览」表。
 
 ### Windows · 桌面版（v1.0）
 
