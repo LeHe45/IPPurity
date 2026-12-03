@@ -9,27 +9,36 @@ struct ContentView: View {
     @State private var pulsing = false
 
     var body: some View {
-        ZStack {
-            background
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 20) {
-                    header
-                    searchCard
-                    if checker.isLoading {
-                        loadingCard
-                    } else if let report = checker.report {
-                        resultView(report)
-                    } else {
-                        emptyState
+        GeometryReader { geo in
+            let screenW = geo.size.width
+            let screenH = geo.size.height
+            let isNarrow = screenW < 360
+            let isShort = screenH < 700
+            let hPad: CGFloat = isNarrow ? 16 : 20
+            let vSpace: CGFloat = isShort ? 14 : 20
+            let ringSize: CGFloat = min(216, max(164, (screenW - 72) * 0.62))
+            ZStack {
+                background(size: geo.size)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: vSpace) {
+                        header(width: screenW)
+                        searchCard
+                        if checker.isLoading {
+                            loadingCard
+                        } else if let report = checker.report {
+                            resultView(report, ringSize: ringSize)
+                        } else {
+                            emptyState
+                        }
+                        if !checker.history.isEmpty {
+                            historyCard
+                        }
+                        footer
                     }
-                    if !checker.history.isEmpty {
-                        historyCard
-                    }
-                    footer
+                    .padding(.horizontal, hPad)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 36)
             }
         }
         .task {
@@ -47,30 +56,32 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - 背景：四色光晕缓慢漂移
-    private var background: some View {
-        ZStack {
+    // MARK: - 背景：四色光晕缓慢漂移（位置按屏幕尺寸等比，大小屏都不留死黑）
+    private func background(size: CGSize) -> some View {
+        let w = size.width
+        let h = size.height
+        return ZStack {
             Color(red: 0.03, green: 0.04, blue: 0.09).ignoresSafeArea()
             Circle()
-                .fill(Color(red: 0.15, green: 0.45, blue: 0.9).opacity(0.35))
-                .frame(width: 340, height: 340)
+                .fill(Color(red: 0.15, green: 0.45, blue: 0.9).opacity(0.4))
+                .frame(width: w * 0.87, height: w * 0.87)
                 .blur(radius: 90)
-                .offset(x: -140, y: -320 + (drift ? 18 : -18))
+                .offset(x: -w * 0.36, y: -h * 0.36 + (drift ? 18 : -18))
             Circle()
                 .fill(Color(red: 0.1, green: 0.8, blue: 0.7).opacity(0.25))
-                .frame(width: 300, height: 300)
+                .frame(width: w * 0.77, height: w * 0.77)
                 .blur(radius: 100)
-                .offset(x: 150, y: -80 + (drift ? -14 : 14))
+                .offset(x: w * 0.38, y: -h * 0.09 + (drift ? -14 : 14))
             Circle()
                 .fill(Color(red: 0.55, green: 0.3, blue: 0.9).opacity(0.22))
-                .frame(width: 280, height: 280)
+                .frame(width: w * 0.72, height: w * 0.72)
                 .blur(radius: 100)
-                .offset(x: -120, y: 420)
+                .offset(x: -w * 0.31, y: h * 0.45)
             Circle()
                 .fill(Color(red: 1.0, green: 0.65, blue: 0.25).opacity(0.12))
-                .frame(width: 240, height: 240)
+                .frame(width: w * 0.62, height: w * 0.62)
                 .blur(radius: 100)
-                .offset(x: 160, y: 300 + (drift ? 12 : -12))
+                .offset(x: w * 0.41, y: h * 0.33 + (drift ? 12 : -12))
             LinearGradient(
                 colors: [Color.white.opacity(0.05), Color.clear],
                 startPoint: .top, endPoint: .center
@@ -85,11 +96,11 @@ struct ContentView: View {
     }
 
     // MARK: - 顶部标题
-    private var header: some View {
+    private func header(width: CGFloat) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text("IP 纯度")
-                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                    .font(.system(size: min(36, width * 0.092), weight: .bold, design: .rounded))
                     .foregroundStyle(
                         LinearGradient(
                             colors: [.white, Color(red: 0.65, green: 0.95, blue: 0.9)],
@@ -103,14 +114,14 @@ struct ContentView: View {
             }
             Spacer()
             Image(systemName: "shield.lefthalf.filled")
-                .font(.system(size: 30))
+                .font(.system(size: width < 360 ? 26 : 30))
                 .foregroundStyle(
                     LinearGradient(
                         colors: [Color(red: 0.3, green: 0.85, blue: 0.8), Color(red: 0.4, green: 0.55, blue: 1.0)],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 )
-                .frame(width: 56, height: 56)
+                .frame(width: width < 360 ? 48 : 56, height: width < 360 ? 48 : 56)
                 .background(Color.white.opacity(0.08))
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .overlay(
@@ -187,7 +198,7 @@ struct ContentView: View {
     }
 
     // MARK: - 检测结果
-    private func resultView(_ report: IPReport) -> some View {
+    private func resultView(_ report: IPReport, ringSize: CGFloat) -> some View {
         VStack(spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
@@ -201,7 +212,9 @@ struct ContentView: View {
                             .foregroundColor(.white.opacity(0.5))
                     }
                     Text(report.ip)
-                        .font(.system(size: 26, weight: .bold, design: .monospaced))
+                        .font(.system(size: 24, weight: .bold, design: .monospaced))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.45)
                         .foregroundColor(.white)
                 }
                 Spacer()
@@ -222,7 +235,7 @@ struct ContentView: View {
             .padding(16)
             .glassCard()
 
-            ScoreRingView(score: report.score, level: report.level)
+            ScoreRingView(score: report.score, level: report.level, size: ringSize)
                 .padding(.vertical, 8)
 
             // 五档刻度
