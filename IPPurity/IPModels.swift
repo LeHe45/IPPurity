@@ -116,9 +116,17 @@ struct IPReport: Identifiable, Codable, Equatable {
 
     func ipTypeText(lang: AppLanguage) -> String {
         if isHosting { return "iptype.hosting".localized(lang) }
+        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return "iptype.suspect".localized(lang) }
         if isMobile { return "iptype.mobile".localized(lang) }
         if isProxy { return "iptype.proxy".localized(lang) }
         return "iptype.home".localized(lang)
+    }
+
+    /// 机房 IP 那格：明确机房 → 是；疑似机房段 → 疑似；否则 → 否，与类型保持一致
+    func hostingText(lang: AppLanguage) -> String {
+        if isHosting { return "bool.yes".localized(lang) }
+        if Self.looksLikeDatacenter(org: org, isp: isp, asn: asn) { return "bool.suspect".localized(lang) }
+        return "bool.no".localized(lang)
     }
 
     // MARK: - 旧版遗留（不再展示，只保留以免历史版本编译断链）
