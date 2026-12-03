@@ -6,11 +6,22 @@
 两个接口并行查询，免费、免 Key：**ipwho.is** 查地理位置、运营商、ASN；
 **ip-api.com** 查代理 / 机房 / 移动网络。ip-api.com 免费版限流 45 次/分钟。
 
-## 声明
+## 哪个系统用哪个版本
 
-- 本项目为乐何原创。
-- 仅供学习交流使用，禁止商业用途。
-- 使用须符合中国大陆内地相应的法律法规，禁止从事违法行为。
+| 系统 | 用哪个版本 | 文件夹 | 状态 | 怎么拿到 / 怎么跑 |
+| --- | --- | --- | --- | --- |
+| iPhone（iOS 17+） | iOS 版 v1.1 | [IPPurity/](IPPurity/) | 可用；三个概率 + 适用场景 + 中英文切换 | 去 [Releases](https://github.com/LeHe45/IPPurity/releases) 下载未签名的 .ipa（build-27），自己签名安装（ESign / AltStore / 爱思助手等） |
+| 任何浏览器（电脑 / 手机） | 网页版 v1.0 | [web/](web/) | 可用；评分圆环 + 扣分明细 | 自己跑：`cd web && bash start-web.sh`，打开 http://localhost:8768/（见 [web/README.md](web/README.md)） |
+| Windows 10 / 11 x64 | Windows 版 v1.0 | [windows/](windows/) | 工程完成，**未实编** | 自己编：`dotnet publish`（见 [windows/README.md](windows/README.md)）；未签名 exe 首次运行点“更多信息 → 仍要运行” |
+| macOS 13+ | macOS 版 | [macos/](macos/) | 工程骨架，**未实编**；3 处 iOS 专属代码待合入 | 先按 [macos/PASTEBOARD-NOTE.md](macos/PASTEBOARD-NOTE.md) 合入再编（见 [macos/README.md](macos/README.md)） |
+| Linux | Linux 版 | [linux/](linux/) | 已实测 | 直接跑：`python3 ip-purity.py`（见 [linux/README.md](linux/README.md)） |
+| Android | — | — | 已取消，不做 | 无下载入口 |
+
+## 来源与致谢
+
+- 本项目为乐何二次开发作品，源码版权归乐何所有。
+- IP 查询数据来自 [ipwho.is](https://ipwho.is) 与 [ip-api.com](https://ip-api.com) 的公开免费接口，接口权利归其各自所有，特此致谢。
+- 仅供学习交流使用，禁止商业用途；使用须符合中国大陆内地相应的法律法规，禁止从事违法行为。
 
 ## 版本总览
 
@@ -18,9 +29,9 @@
 | --- | --- | --- | --- |
 | **iOS（iPhone App）** | SwiftUI，iOS 17+ | **v1.1**，可用；未签名 .ipa，需自己签名安装 | 三个概率 + 适用场景 + 中英文切换 |
 | **网页版** | 任何浏览器打开即用 | v1.0，代码在 `web/`，自己跑，见 `web/README.md` | 评分圆环 + 扣分明细 |
-| **Windows** | .NET 8 WinForms，单文件 exe | v1.0，工程完成，**未实编** | 评分圆环 + 扣分明细 |
-| **Linux** | Python 命令行 | 已实测 | 命令行输出评分 + 明细 |
-| **macOS** | Swift App，与 iOS 共用同一份源码 | 工程骨架；3 处 iOS 专属代码待合入，**未实编** | 评分圆环 + 扣分明细 |
+| **Windows** | .NET 8 WinForms，单文件 exe | v1.0，工程完成，**未实编**；代码在 [windows/](windows/)，说明见 [windows/README.md](windows/README.md) | 评分圆环 + 扣分明细 |
+| **Linux** | Python 命令行 | 已实测；代码在 [linux/](linux/)，说明见 [linux/README.md](linux/README.md) | 命令行输出评分 + 明细 |
+| **macOS** | Swift App，与 iOS 共用同一份源码 | 工程骨架；3 处 iOS 专属代码待合入，**未实编**；代码在 [macos/](macos/)，说明见 [macos/README.md](macos/README.md) | 待合入后跟 iOS v1.1（三个概率） |
 
 > v1.1 的概率版目前只有 iOS：三个概率直接显示，不再用 100 分起扣的评分圆环。
 > 网页版、Windows、macOS 仍是 v1.0 的评分逻辑（100 分起扣：代理 -50、机房 -40、移动 -10，
@@ -128,6 +139,8 @@ python3 ip-purity.py 8.8.8.8 --copy    # 查完把 IP 复制到剪贴板
 > 图中数据是 2026-12-03 实测的 `8.8.8.8` 真实结果（10 分 · 污染），与其他版本一致。
 > 目前还是工程骨架：3 处 iOS 专属代码待合入（修复方案在 `macos/PASTEBOARD-NOTE.md`），
 > 合入后才能在 Mac 上实编。
+> 注意：共享的 iOS 代码现已是 v1.1 概率版，上面写的评分圆环是旧版 v1.0 的描述；
+> 合入后 macOS 版实际界面跟 iOS v1.1 一致。
 
 ## 数据来源与限制
 

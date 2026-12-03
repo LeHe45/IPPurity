@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>IPPurity</AssemblyName>
+    <RootNamespace>IPPurity</RootNamespace>
+    <AssemblyTitle>IP 纯度</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <!-- 单文件自包含发布：dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish -->
+  </PropertyGroup>
+
+</Project>
