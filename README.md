@@ -6,11 +6,34 @@
 两个接口并行查询，免费、免 Key：**ipwho.is** 查地理位置、运营商、ASN；
 **ip-api.com** 查代理 / 机房 / 移动网络。ip-api.com 免费版限流 45 次/分钟。
 
+## iOS v2.0 新增（2026-12-05）
+
+iPhone 版新增四个 Tab：**检测**（v1.1 原样保留）、**连通**、**AI 风险**、**深度**。
+
+- **连通**：44 个平台按中国 / 日本 / 美国 / 全球分组，每站 3 轮轻量探测取中位数；
+  每组标题实时显示“可达 X/Y · 平均 Zms”，可单独刷新；圆点逐轮亮起，延迟数字平滑出现，
+  按延迟着色（快绿、一般黄、慢红）。另有本机到全球 13 个节点的延迟列表。
+- **AI 风险**：实测 Claude（claude.ai、anthropic.com）与 ChatGPT · Codex
+  （chatgpt.com、api.openai.com、chatgpt.com/codex、GitHub Copilot）端点的可达性与人机验证拦截，
+  再结合本机 IP 的纯度/机房/代理信号给出本机评估分（不是官方分数）。
+- **深度**：三源比对（ipwho.is / ip-api.com / ipinfo.io 并排展示，不一致时仍以首页统一结论为准）、
+  出站端口探测（18 个常用端口）、DNSBL 黑名单（Spamhaus ZEN、SpamCop、Abuseat CBL、DroneBL）、
+  DNS 泄露（EDNS 解析器出口 + 系统/DoH 解析一致性）、WebRTC UDP 出口（手写 STUN 客户端，
+  测 stun.l.google.com 与 stun.cloudflare.com）、Cloudflare 检测（官方 cdn-cgi/trace 接口：
+  命中节点、WARP、协议）、RDAP 注册信息、人机流量启发式判断。
+- 做不出的项显示“暂不支持”，不编造结果：分平台出口 IP（需目标服务器回显，App 无法观测）、
+  Turnstile 人机验证实测（需服务端二次校验）、自建权威 DNS 泄露全量检测（无服务端）。
+
+数据来源（全部公开免费、免 Key）：ipwho.is、ip-api.com（含 EDNS 端点）、ipinfo.io、
+Cloudflare cdn-cgi/trace、rdap.org、Cloudflare / Google DoH、Spamhaus / SpamCop /
+Abuseat / DroneBL（DNSBL）、Google 与 Cloudflare 的公开 STUN 服务器。
+连通性与端口探测由本机直接发起，不经过任何中转服务器。
+
 ## 哪个系统用哪个版本
 
 | 系统 | 用哪个版本 | 文件夹 | 状态 | 怎么拿到 / 怎么跑 |
 | --- | --- | --- | --- | --- |
-| iPhone（iOS 17+） | iOS 版 v1.1 | [IPPurity/](IPPurity/) | 可用；三个概率 + 适用场景 + 中英文切换 | 去 [Releases](https://github.com/LeHe45/IPPurity/releases) 下载未签名的 .ipa（build-27），自己签名安装（ESign / AltStore / 爱思助手等） |
+| iPhone（iOS 17+） | iOS 版 v2.0 | [IPPurity/](IPPurity/) | 可用；检测 + 连通 + AI 风险 + 深度四个 Tab | 去 [Releases](https://github.com/LeHe45/IPPurity/releases) 下载未签名的 .ipa，自己签名安装（ESign / AltStore / 爱思助手等） |
 | 任何浏览器（电脑 / 手机） | 网页版 v1.0 | [web/](web/) | 可用；评分圆环 + 扣分明细 | 自己跑：`cd web && bash start-web.sh`，打开 http://localhost:8768/（见 [web/README.md](web/README.md)） |
 | Windows 10 / 11 x64 | Windows 版 v1.0 | [windows/](windows/) | 工程完成，**未实编** | 自己编：`dotnet publish`（见 [windows/README.md](windows/README.md)）；未签名 exe 首次运行点“更多信息 → 仍要运行” |
 | macOS 13+ | macOS 版 | [macos/](macos/) | 工程骨架，**未实编**；3 处 iOS 专属代码待合入 | 先按 [macos/PASTEBOARD-NOTE.md](macos/PASTEBOARD-NOTE.md) 合入再编（见 [macos/README.md](macos/README.md)） |
@@ -27,7 +50,7 @@
 
 | 版本 | 形态 | 状态（2026-12-03） | 界面逻辑 |
 | --- | --- | --- | --- |
-| **iOS（iPhone App）** | SwiftUI，iOS 17+ | **v1.1**，可用；未签名 .ipa，需自己签名安装 | 三个概率 + 适用场景 + 中英文切换 |
+| **iOS（iPhone App）** | SwiftUI，iOS 17+ | **v2.0**，可用；未签名 .ipa，需自己签名安装 | 检测（三个概率）+ 连通 + AI 风险 + 深度 |
 | **网页版** | 任何浏览器打开即用 | v1.0，代码在 `web/`，自己跑，见 `web/README.md` | 评分圆环 + 扣分明细 |
 | **Windows** | .NET 8 WinForms，单文件 exe | v1.0，工程完成，**未实编**；代码在 [windows/](windows/)，说明见 [windows/README.md](windows/README.md) | 评分圆环 + 扣分明细 |
 | **Linux** | Python 命令行 | 已实测；代码在 [linux/](linux/)，说明见 [linux/README.md](linux/README.md) | 命令行输出评分 + 明细 |
