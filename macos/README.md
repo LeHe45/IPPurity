@@ -1,6 +1,4 @@
-# IP 纯度 · macOS 版
-
-> **你在 Mac 上用就跑这个（目前是工程骨架，见下文“重要已知问题”）。**其他系统：iPhone App → [IPPurity/](../IPPurity/)；浏览器 → [web/](../web/)；Windows → [windows/](../windows/)；Linux → [linux/](../linux/)。
+# IP 纯度 · macOS 版 v2.0
 
 查一个 IP 干不干净：是不是代理 / VPN、是不是机房 IP、运营商和归属地，一眼看完。
 macOS 桌面版，与 iPhone 版同一套逻辑、同一份源码。
@@ -10,54 +8,55 @@ macOS 桌面版，与 iPhone 版同一套逻辑、同一份源码。
 **`.xcodeproj`（手写工程）**，不是 Swift Package。
 
 - 工程：`IPPurity-macOS.xcodeproj`（target `IPPurity-macOS`，产物 `IPPurity-macOS.app`）
-- Swift 源码**不复制**：5 个 Swift 文件用相对路径引用 `../IPPurity/` 下的原文件
+- Swift 源码**不复制**：14 个 Swift 文件用相对路径引用 `../IPPurity/` 下的原文件
   （`Shared` group，`path = ../IPPurity`），只此一份，不会两份漂移。
 - macOS 专属文件只放在 `macos/` 里：`Info.plist`、`IPPurity.entitlements`、
   `make-icns.sh` 生成的 `IPPurity.icns`、本 README、`PASTEBOARD-NOTE.md`。
 - 已包含共享 scheme（`xcshareddata/xcschemes/IPPurity-macOS.xcscheme`），
   在全新 runner 上 `xcodebuild -scheme IPPurity-macOS` 可直接用。
 
-## 功能（与 iOS 版一致）
+## 功能（与 iOS v2.0 版一致）
 
-- **本机 IP 一键检测**：打开自动查当前网络的出口 IP
-- **任意 IP 查询**：输入 IPv4 / IPv6 地址查纯度
-- **纯度评分 0–100**：大圆环动画展示，五档——纯净 / 良好 / 一般 / 较差 / 污染
-- **扣分明细**：代理 -50、机房 -40、移动网络 -10，每一项都列出来
-- **详情卡片**：位置、运营商、ASN、IP 类型、代理/VPN、机房、时区、经纬度
-- **检测历史**：最近 20 条自动保存，点一下重新检测
-- **一键复制 IP**
+四个 Tab：**检测 / 连通 / AI 风险 / 深度**。
+
+- **检测**：本机 IP 一键检测、任意 IPv4 / IPv6 查询；三个概率直接给——
+  纯度概率 / 机房概率 / 代理概率，等级、结论、适用场景（AI 工具、电商平台、
+  视频流媒体、游戏娱乐）全部从这三个概率算出来，同一份结果里不会各说各话；
+  检测历史最近 20 条，点一条重新检测；一键复制 IP。
+- **连通**：44 个平台按中国 / 日本 / 美国 / 全球分组，每站 3 轮轻量探测取中位数；
+  每组标题实时显示“可达 X/Y · 平均 Zms”，可单独刷新；测完自动循环接着测（持续监测），
+  数字持续更新。另有本机到全球 13 个节点的延迟列表。
+- **AI 风险**：实测 Claude（claude.ai、anthropic.com）与 ChatGPT · Codex
+  （chatgpt.com、api.openai.com、chatgpt.com/codex、GitHub Copilot）端点的可达性与人机验证拦截，
+  再结合本机 IP 的纯度/机房/代理信号给出本机评估分（不是官方分数）。
+- **深度**：三源比对（ipwho.is / ip-api.com / ipinfo.io 并排展示，不一致时仍以首页统一结论为准）、
+  出站端口探测（18 个常用端口）、DNSBL 黑名单、DNS 泄露、WebRTC UDP 出口（手写 STUN 客户端）、
+  Cloudflare 检测（官方 cdn-cgi/trace 接口）、RDAP 注册信息、人机流量启发式判断。
+- 做不出的项显示“暂不支持”，不编造结果。
 
 ## 界面截图
 
-![macOS 版界面：查 8.8.8.8，10 分·污染](../screenshots-new/macos-preview.png)
+> **v2.0 界面截图待更新**——本机是 Linux，没有 Mac、没有 Xcode，无法实跑截图。
+> 旧的 v1.0 设计预览图已从展示区撤下，不拿旧图顶新版。等 Mac 上实编实跑后再补拍。
 
-上图是**设计预览图**（与 iOS 版同一份 `ContentView.swift` / `Components.swift`，按真实代码忠实渲染：
-深色磨砂玻璃、四色光晕、评分圆环带刻度盘、卡片式扣分与详情；窗口加了 macOS 标题栏和红黄绿按钮），
-不是真机实拍——本机是 Linux，没有 Xcode 也没有 Mac。图中数据是 2026-12-03 实测的 `8.8.8.8` 真实结果
-（10 分·污染：代理 -50、机房 -40），与网页版实拍、Linux 实测一致。
+## 概率规则（照 iOS v2.0 版原样，不改）
 
-## 纯度评分规则（照 iOS 版原样，不改）
+不再用 100 分起扣的评分圆环。三个概率是估算值，依据检测信号综合判断，仅供参考：
 
-100 分起扣：
-
-| 特征 | 扣分 |
-| --- | --- |
-| 代理 / VPN / Tor 出口 | -50 |
-| 机房 / 数据中心 IP | -40 |
-| 移动蜂窝网络 | -10 |
-
-等级：≥90 纯净，70–89 良好，50–69 一般，30–49 较差，<30 污染。
+- **机房概率**：机房 flag 为真取 95、运营商像云厂商取 80、否则取 5
+- **代理概率**：代理为真取 95、否则取 5
+- **纯度概率**：代理 → 5（代理+机房 → 3）、机房 → 10、疑似机房段 → 45、移动 → 75、干净 → 95
+- 等级只按纯度划分：≥85 纯净、≥60 良好、≥30 一般、≥8 较差、否则污染
 
 ## 数据来源（免费、无需 Key）
 
 - **ipwho.is**（HTTPS）：地理位置、运营商、ASN
-  - 本机：`GET https://ipwho.is/`
-  - 指定 IP：`GET https://ipwho.is/{ip}`
 - **ip-api.com**（只支持 HTTP，HTTPS 免费版会失败）：代理 / 机房 / 移动检测
-  - 本机：`GET http://ip-api.com/json/?fields=status,message,query,country,regionName,city,zip,lat,lon,timezone,isp,org,as,proxy,hosting,mobile`
-  - 指定 IP：`GET http://ip-api.com/json/{ip}?fields=...`（同上）
+- **ipinfo.io**（HTTPS）：第三源，用于多源比对
+- 其余 v2.0 端点（EDNS、DoH、STUN、Cloudflare trace、RDAP、DNSBL）与 iOS 版一致，
+  详见根 README 的 v2.0 一节。
 
-两个接口并行查询，互相补全。ip-api.com 免费版限流 45 次/分钟，别连续狂点。
+三个接口并行查询，互相补全。ip-api.com 免费版限流 45 次/分钟，别连续狂点。
 HTTP 例外只放行了 `ip-api.com` 这一个域名，配在 `Info.plist` 的
 `NSAppTransportSecurity → NSExceptionDomains` 里（`NSExceptionAllowsInsecureHTTPLoads`），
 没有用 `NSAllowsArbitraryLoads` 全放开。
@@ -68,36 +67,48 @@ HTTP 例外只放行了 `ip-api.com` 这一个域名，配在 `Info.plist` 的
 ip-purity-app/
 ├── IPPurity/                        # iOS 工程与共享源码（本目录只读引用，不改）
 │   ├── IPPurityApp.swift           # 入口（WindowGroup，macOS 通用）
-│   ├── ContentView.swift           # 界面（⚠️ 有一处 iOS-only，见下）
-│   ├── Components.swift            # 评分圆环 / 详情卡片 / 按钮样式
-│   ├── IPModels.swift              # 评分与五档
-│   └── IPService.swift             # 双接口并行查询
+│   ├── ContentView.swift           # 界面（4 个 Tab；iOS-only 处已用 #if os() 分支）
+│   ├── Components.swift            # 概率卡片 / 详情卡片 / 按钮样式
+│   ├── IPModels.swift              # 概率与五档
+│   ├── IPService.swift             # 三接口并行查询
+│   ├── Localization.swift          # 中英文文案
+│   ├── ConnectivityService.swift   # 连通性探测
+│   ├── ConnectivityView.swift      # 连通页
+│   ├── DeepModels.swift            # 44 站站表 / 端口表 / DNSBL
+│   ├── DeepQueryService.swift      # 深度查询
+│   ├── DeepQueryView.swift         # 深度页
+│   ├── AIRiskService.swift         # AI 风险探测
+│   ├── AIRiskView.swift            # AI 风险页
+│   └── NetworkProbes.swift         # 端口 / DNSBL / STUN / CF trace / RDAP
 └── macos/                           # ← 本目录（macOS 专属，新增）
     ├── IPPurity-macOS.xcodeproj/
     │   ├── project.pbxproj          # 手写工程：macOS 13+，Bundle ID com.ippurity.app
     │   └── xcshareddata/xcschemes/IPPurity-macOS.xcscheme
-    ├── Info.plist                   # macOS 版（ATS 例外 + CFBundleIconFile）
+    ├── Info.plist                   # macOS 版（ATS 例外 + CFBundleIconFile），版本 2.0 build 3
     ├── IPPurity.entitlements        # App Sandbox + 出站网络
     ├── make-icns.sh                 # 图标转换脚本（macOS 上跑）
-    ├── PASTEBOARD-NOTE.md           # ⚠️ 粘贴板阻塞点与合入方案
+    ├── PASTEBOARD-NOTE.md           # 跨平台合入记录（已合入）
     └── README.md                    # 本文件
 ```
 
-## ⚠️ 重要已知问题：今天还编不过
+## ✅ 跨平台合入：已完成（2026-12-05）
 
-`ContentView.swift` 的复制按钮用的是 iOS 专用的 `UIPasteboard`
-（`../IPPurity/ContentView.swift` 第 209 行），macOS 上没有这个类，
-现在不许改它。**等 iOS 版上传完成后再按 `PASTEBOARD-NOTE.md` 统一合入
-跨平台粘贴板方案（`#if os(macOS)` + `NSPasteboard`），合入后再编。**
+iOS v2.0 构建通过（run #70，提交 `14b04710`）后，macOS 合入已做完：
 
-同一批共享代码里另外两处 iOS-only（`ContentView.swift` 的
-`.keyboardType` / `.autocapitalization`、`Components.swift` 的双参数
-`onChange` 要求 macOS 14+）也记在 `PASTEBOARD-NOTE.md` 附录里，
-合入时顺手一起修。下面构建命令的前提是这几处都已合入。
+1. `ContentView.swift` 复制按钮：`#if os(macOS)` 用 `NSPasteboard`，
+   iOS 仍用 `UIPasteboard`（文件顶部加了 `#if os(macOS) import AppKit #endif`）。
+2. `ContentView.swift` 输入框：`.keyboardType` / `.autocapitalization` 只在 `#if os(iOS)` 下。
+3. `Components.swift` 评分环 `.onChange`：macOS 13 用单参数版，iOS 17 用双参数版。
+4. `ContentView.swift` AI 风险 Tab 图标：macOS 13 没有 `brain.head.profile`（SF Symbols 5），
+   用 `brain` 替代；iOS 仍用 `brain.head.profile`。
+5. 工程登记了 9 个新文件（`Localization.swift` + 8 个 v2.0 文件），
+   按新 Swift 文件登记 pbxproj 四处的规矩：PBXBuildFile、PBXFileReference、
+   Shared group、Sources 阶段；`MARKETING_VERSION` 1.0 → 2.0，
+   `CURRENT_PROJECT_VERSION` 1 → 3（与 iOS Info.plist 的 2.0 build 3 对齐）。
 
-另外注意：仓库里共享的 iOS 代码现已是 v1.1 概率版（三个概率 + 适用场景），本 README 里写的评分圆环 / 扣分明细是按旧版 v1.0 写的；等上面 3 处合入后，macOS 版实际界面跟 iOS v1.1 一致。
+合入方案原文见 `PASTEBOARD-NOTE.md`。
 
-## 构建（Mac 上，合入粘贴板补丁之后）
+## 构建（Mac 上）
 
 第 0 步先生成图标（`sips` / `iconutil` 只有 macOS 有，Linux 上跑不了）：
 
@@ -159,30 +170,38 @@ xcodebuild -project IPPurity-macOS.xcodeproj -scheme IPPurity-macOS \
   （或 `archive`），签名用 `CODE_SIGN_IDENTITY="-"` adhoc，或传
   `DEVELOPMENT_TEAM` 做自动签名。
 - 不需要任何 token / 密码：构建本身不推仓库、不调 GitHub API。
+- 注意：仓库的 `.github/workflows/` 里目前没有 macOS 构建任务，
+  要加需走网页端（令牌写不了 workflow 文件），加完才能在 CI 上实编验证。
 
 ## 声明
 
-- 本项目为乐何二次开发作品。
-- IP 查询数据来自 ipwho.is（https://ipwho.is）与 ip-api.com（https://ip-api.com）的公开免费接口，接口权利归其各自所有，特此致谢。
-- 仅供学习交流使用，禁止商业用途；使用须符合中国大陆内地相应的法律法规，禁止从事违法行为。
+- 本项目为乐何原创。
+- 仅供学习交流使用，禁止商业用途。
+- 使用须符合中国大陆内地相应的法律法规，禁止从事违法行为。
 
-（App 内页脚的同款声明在共享的 `ContentView.swift` 页脚里，等 iOS 版重传后 macOS 版自动带上，无需另改。）
+（App 内页脚的同款声明在共享的 `ContentView.swift` 页脚里，macOS 版自动带上，无需另改。）
 
-## 本地验证（这台 Linux 虚拟机上已做）
+## 本地验证（这台 Linux 虚拟机上已做，2026-12-05）
 
-- ✅ `Info.plist`、`IPPurity.entitlements`：合法 plist XML（`plistlib` 解析通过）
-- ✅ `project.pbxproj`：大括号平衡；引用的 5 个 Swift 文件、`Info.plist`、
-  `IPPurity.entitlements` 路径真实存在（逐个核对过）
+- ✅ `Info.plist`、`IPPurity.entitlements`：合法 plist XML（`plistlib` 解析通过），版本 2.0 build 3
+- ✅ `project.pbxproj`：大括号/圆括号平衡；14 个 Swift 文件引用路径全部真实存在；
+  Sources 阶段 14 个文件、Shared group 14 个子项；9 个新文件四处登记齐全；
+  ID 无重复；`MARKETING_VERSION` 2.0、`CURRENT_PROJECT_VERSION` 3（Debug/Release 各两处）
+- ✅ 共享源码：无残留未分支的 iOS-only API（`UIPasteboard` / `.keyboardType` /
+  `.autocapitalization` / 双参数 `onChange` / `brain.head.profile` 全部在 `#if/#else` 内）；
+  `NetworkProbes.swift` 的代理检测用 `CFNetworkCopySystemProxySettings` + 字符串键，
+  macOS 可用；`getifaddrs` 是 Darwin 接口，macOS 可用
+- ✅ `ContentView.swift`、`Components.swift`：按 macOS / iOS 两个分支分别算，
+  大括号、圆括号都平衡
 - ✅ `make-icns.sh`：`bash -n` 语法检查通过（含 macOS 检测，未在 Linux 上执行）
 - ✅ `IPPurity-macOS.xcscheme`：XML 格式正确，`BlueprintIdentifier` 与
   `project.pbxproj` 的 target ID 一致
-- ✅ 未改任何现有文件（`IPPurity/` 下 Swift 文件、`Info.plist`、
-  `.github/` 均未动）；未往任何仓库推东西；未索要 token/密码
+- ✅ 未改 iOS 工程文件与 `.github/`；未往任何仓库推东西；未索要 token/密码
 
 ## 未验证（预期内，需在 Mac / runner 上做）
 
-- ❌ **实际编译**：本地没有 Xcode，编不过是预期内的；且上面粘贴板阻塞点未合入，
-  即使有 Xcode 现在也编不过——先合入 `PASTEBOARD-NOTE.md` 的补丁再编。
+- ❌ **实际编译**：本地没有 Xcode；工作流里也没有 macOS 构建任务，
+  需走网页端加任务后在 CI 上实编验证（见上）。
 - ❌ `.icns` 生成：`iconutil` 只能在 macOS 上跑，Linux 上无法生成
   `IPPurity.icns`（工程里已引用它，构建前必须先跑 `make-icns.sh`）。
-- ❌ 真机运行 / Gatekeeper 放行 / 沙箱下双接口实际请求：需在 Mac 上实测。
+- ❌ 真机运行 / 界面截图 / Gatekeeper 放行 / 沙箱下三接口实际请求：需在 Mac 上实测。
