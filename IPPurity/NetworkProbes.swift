@@ -85,6 +85,49 @@ func httpHeadProbe(url: URL, timeout: TimeInterval = 6) async -> HTTPProbeOutcom
     }
 }
 
+// MARK: - 连通性探测（HEAD 优先，被拒/不支持/超时时回退 GET Range）
+// 实测结论（2026-12-05 curl 验证）：
+// - 微信 wechat.com 回 301 跳到 www.wechat.com，后者把 HEAD 请求直接挂起直到超时，GET 正常回 302；
+// - 知乎 HEAD 回 405、小米 HEAD 回 403、小红书 HEAD 回 404，GET 全部正常回 200/301；
+// 所以 HEAD 一次不过就改用 GET（Range: bytes=0-0，只取首字节）再测一次，不要把 HEAD 被拒当成站不通。
+func httpConnectivityProbe(url: URL, preferGET: Bool, headTimeout: TimeInterval = 8, getTimeout: TimeInterval = 10) async -> (outcome: HTTPProbeOutcome, prefersGET: Bool) {
+    if preferGET {
+        let get = await httpRangeProbe(url: url, timeout: getTimeout)
+        return (get, get.status.responded)
+    }
+    let head = await httpHeadProbe(url: url, timeout: headTimeout)
+    if head.status == .ok { return (head, false) }
+    // HEAD 被拒（405/403/404/429/5xx）或超时都回退 GET 再试一次
+    let get = await httpRangeProbe(url: url, timeout: getTimeout)
+    return (get, get.status.responded)
+}
+
+/// GET Range 探测：只取首字节，轻量；206/200 都算通
+func httpRangeProbe(url: URL, timeout: TimeInterval = 10) async -> HTTPProbeOutcome {
+    var request = URLRequest(url: url, timeoutInterval: timeout)
+    request.httpMethod = "GET"
+    request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+    request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1", forHTTPHeaderField: "User-Agent")
+    request.setValue("*/*", forHTTPHeaderField: "Accept")
+    let session = URLSession(configuration: .ephemeral)
+    let start = ContinuousClock.now
+    do {
+        let (_, response) = try await session.data(for: request)
+        let ms = Int(start.duration(to: .now).milliseconds)
+        guard let http = response as? HTTPURLResponse else {
+            return HTTPProbeOutcome(status: .failed, statusCode: nil, latencyMs: nil, challenged: false)
+        }
+        return HTTPProbeOutcome(status: statusFor(code: http.statusCode), statusCode: http.statusCode, latencyMs: ms, challenged: false)
+    } catch let e as URLError {
+        if e.code == .timedOut {
+            return HTTPProbeOutcome(status: .timeout, statusCode: nil, latencyMs: nil, challenged: false)
+        }
+        return HTTPProbeOutcome(status: .failed, statusCode: nil, latencyMs: nil, challenged: false)
+    } catch {
+        return HTTPProbeOutcome(status: .failed, statusCode: nil, latencyMs: nil, challenged: false)
+    }
+}
+
 // MARK: - HTTP 探测（GET：拿正文前 8KB，判断是不是拦截页）
 func httpGetProbe(url: URL, timeout: TimeInterval = 10) async -> HTTPProbeOutcome {
     var request = URLRequest(url: url, timeoutInterval: timeout)
