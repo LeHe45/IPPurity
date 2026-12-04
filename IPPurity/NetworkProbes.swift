@@ -37,6 +37,15 @@ struct HTTPProbeOutcome {
     let challenged: Bool
 }
 
+// MARK: - Duration 没有 .milliseconds 属性，用 components 自己算整毫秒
+extension Duration {
+    /// 整毫秒数（向下取整）
+    var milliseconds: Int {
+        let c = components
+        return Int(c.seconds * 1000 + c.attoseconds / 1_000_000_000_000_000)
+    }
+}
+
 // MARK: - 通用超时包装：操作和计时赛跑，超时返回 nil
 func withTimeout<T>(seconds: Double, operation: @escaping @Sendable () async -> T) async -> T? {
     await withTaskGroup(of: T?.self) { group in
