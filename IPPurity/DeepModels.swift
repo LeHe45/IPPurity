@@ -39,6 +39,10 @@ struct PlatformProbe: Identifiable {
     let region: ProbeRegion
     var rounds: [Int?]      // 3 轮延迟（毫秒）；nil = 该轮还没跑，-1 = 该轮超时
     var status: ProbeStatus = .pending
+    var probingRound: Int? = nil  // 当前正在跑的轮次（实时点亮用）；nil = 没在跑
+    var prefersGET = false        // 该站 HEAD 不可用，改用 GET 测（测通一次就记住）
+    /// 最近一次跑完的状态（实时循环中分组统计以它为准，正在重测时数字不闪变）
+    var lastStatus: ProbeStatus = .pending
 
     /// 多轮中位数（取已测出且未超时的轮次）
     var medianMs: Int? {
@@ -47,10 +51,10 @@ struct PlatformProbe: Identifiable {
         return done[done.count / 2]
     }
 
-    /// 已跑完的轮数（用于逐个点亮圆点）
-    var finishedRounds: Int { rounds.filter { $0 != nil }.count }
+    /// 是否已有跑完的结果（分组统计用，不受正在重测影响）
+    var isDone: Bool { lastStatus.isDone }
 
-    var isReachable: Bool { status.responded }
+    var isReachable: Bool { lastStatus.responded }
 }
 
 /// 连通性选站表（我自己的分组与选站，端点均为各站公开首页）
