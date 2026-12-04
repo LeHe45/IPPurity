@@ -63,6 +63,15 @@ struct ContentView: View {
         }
     }
 
+    /// AI 标签页图标：macOS 上没有 "brain.head.profile"，用 "brain"
+    private var aiTabIcon: String {
+        #if os(macOS)
+        return "brain"
+        #else
+        return "brain.head.profile"
+        #endif
+    }
+
     private var tabView: some View {
         TabView(selection: $selectedTab) {
             homeView
@@ -77,13 +86,7 @@ struct ContentView: View {
                 .tag(1)
             AIRiskView(checker: aiRiskChecker, ipChecker: checker, lang: lang)
                 .tabItem {
-                    Label("tab.ai".localized(lang), systemImage:
-                        #if os(macOS)
-                        "brain"
-                        #else
-                        "brain.head.profile"
-                        #endif
-                    )
+                    Label("tab.ai".localized(lang), systemImage: aiTabIcon)
                 }
                 .tag(2)
             DeepQueryView(checker: deepQueryChecker, ipChecker: checker, lang: lang)
