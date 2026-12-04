@@ -5,6 +5,7 @@ struct AIRiskView: View {
     @ObservedObject var checker: AIRiskChecker
     @ObservedObject var ipChecker: IPChecker
     var lang: AppLanguage
+    @Environment(\.themePalette) private var palette
 
     private var report: IPReport? { ipChecker.report }
 
@@ -40,10 +41,10 @@ struct AIRiskView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("ai.title".localized(lang))
                         .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Text("ai.subtitle".localized(lang))
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(palette.textMuted)
                 }
                 Spacer()
                 Button {
@@ -51,10 +52,10 @@ struct AIRiskView: View {
                 } label: {
                     Label("connect.retest".localized(lang), systemImage: "arrow.clockwise")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.1))
+                        .background(palette.surfaceStrong)
                         .clipShape(Capsule())
                 }
                 .disabled(checker.isRunning)
@@ -64,14 +65,14 @@ struct AIRiskView: View {
                 HStack(spacing: 10) {
                     Text("ai.ipAttributes".localized(lang))
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.65))
+                        .foregroundColor(palette.textSecondary)
                     Spacer()
                     Text(report.ipTypeText(lang: lang))
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.white.opacity(0.1))
+                        .background(palette.surfaceStrong)
                         .clipShape(Capsule())
                     if report.isProxy {
                         Text("tile.proxy".localized(lang))
@@ -92,10 +93,10 @@ struct AIRiskView: View {
     private var emptyCard: some View {
         VStack(spacing: 12) {
             ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                .progressViewStyle(CircularProgressViewStyle(tint: palette.text))
             Text("ai.testing".localized(lang))
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(palette.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 36)
@@ -114,7 +115,7 @@ struct AIRiskView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 Text(titleKey.localized(lang))
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                 Spacer()
                 // 本机评估分
                 if let score = assessment.score {
@@ -125,15 +126,15 @@ struct AIRiskView: View {
                             .contentTransition(.numericText())
                         Text("ai.localScore".localized(lang))
                             .font(.system(size: 10))
-                            .foregroundColor(.white.opacity(0.5))
+                            .foregroundColor(palette.textMuted)
                     }
                 } else {
                     Text("ai.risk.unknown".localized(lang))
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(palette.textMuted)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(Color.white.opacity(0.08))
+                        .background(palette.surface)
                         .clipShape(Capsule())
                 }
             }
@@ -149,9 +150,9 @@ struct AIRiskView: View {
                     .overlay(Capsule().stroke(riskColor(assessment.level).opacity(0.35), lineWidth: 1))
                 Text(assessment.adviceKey.localized(lang))
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.85))
+                    .foregroundColor(palette.textHigh)
             }
-            Divider().background(Color.white.opacity(0.08))
+            Divider().background(palette.divider)
             // 端点实测
             ForEach(assessment.endpoints) { endpoint in
                 HStack(spacing: 10) {
@@ -164,7 +165,7 @@ struct AIRiskView: View {
                     }
                     Text(endpoint.name)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Spacer()
                     if endpoint.challenged {
                         Text("ai.challenged".localized(lang))
@@ -177,17 +178,17 @@ struct AIRiskView: View {
                     } else if let ms = endpoint.latencyMs {
                         Text("\(ms)ms")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundColor(endpoint.status == .ok ? Color(red: 0.20, green: 0.85, blue: 0.55) : .white.opacity(0.7))
+                            .foregroundColor(endpoint.status == .ok ? Color(red: 0.20, green: 0.85, blue: 0.55) : palette.textSecondary)
                             .contentTransition(.numericText())
                     } else if endpoint.status.isDone {
                         Text(endpointStatusText(endpoint.status))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.5))
+                            .foregroundColor(palette.textMuted)
                     }
                 }
                 .padding(.vertical, 3)
                 if endpoint.id != assessment.endpoints.last?.id {
-                    Divider().background(Color.white.opacity(0.06))
+                    Divider().background(palette.divider)
                 }
             }
         }
@@ -198,7 +199,7 @@ struct AIRiskView: View {
     private var noteCard: some View {
         Text("ai.note".localized(lang))
             .font(.caption)
-            .foregroundColor(.white.opacity(0.4))
+            .foregroundColor(palette.textTertiary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
     }
@@ -208,7 +209,7 @@ struct AIRiskView: View {
         case .low: return Color(red: 0.20, green: 0.85, blue: 0.55)
         case .medium: return Color(red: 1.00, green: 0.75, blue: 0.25)
         case .high: return Color(red: 1.00, green: 0.30, blue: 0.35)
-        case .unknown: return .white.opacity(0.5)
+        case .unknown: return palette.textMuted
         }
     }
 
@@ -218,7 +219,7 @@ struct AIRiskView: View {
         case .ok: return Color(red: 0.20, green: 0.85, blue: 0.55)
         case .restricted: return Color(red: 1.00, green: 0.75, blue: 0.25)
         case .timeout, .failed: return Color(red: 1.00, green: 0.30, blue: 0.35)
-        default: return .white.opacity(0.3)
+        default: return palette.textFaint
         }
     }
 
