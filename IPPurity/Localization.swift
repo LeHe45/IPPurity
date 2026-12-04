@@ -103,7 +103,7 @@ private let strings: [String: [AppLanguage: String]] = [
     "connect.restrictedShort": [.zh: "受限", .en: "Limited"],
     "connect.note": [.zh: "每站 3 轮取中位数，测完自动循环实时更新；“受限”是服务器回了但拒绝或拦截，“超时”是没有回音，“失败”是请求本身出错。HEAD 被拒的站会自动改用 GET 再测一次。", .en: "3 rounds per site, median shown; loops automatically for live updates. “Restricted” means the server refused; “Timeout” means no answer; “Failed” means the request itself errored. Sites that reject HEAD are retried with GET."],
     "latency.title": [.zh: "全球延迟", .en: "Global latency"],
-    "latency.subtitle": [.zh: "本机到各区域代表站点的延迟", .en: "Latency from this device to regional sites"],
+    "latency.subtitle": [.zh: "HTTP 请求耗时（含 DNS 与建连），每站 3 轮取最快，自动循环更新", .en: "HTTP request time (incl. DNS + connect), fastest of 3 rounds per site, auto-refreshing"],
 
     // MARK: AI 风险
     "ai.title": [.zh: "AI 风险检测", .en: "AI Risk Check"],
