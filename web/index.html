@@ -10,41 +10,91 @@
 <meta name="apple-mobile-web-app-title" content="IP 纯度">
 <title>IP 纯度</title>
 <style>
+  /* 主题变量：深色 = 参考图样式（默认）；浅色同样精致，不是只换底色 */
+  :root, html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #070a12;
+    --text: #fff;
+    --text-high: rgba(255,255,255,.85);
+    --text2: rgba(255,255,255,.75);
+    --muted: rgba(255,255,255,.6);
+    --muted2: rgba(255,255,255,.55);
+    --faint: rgba(255,255,255,.45);
+    --faint2: rgba(255,255,255,.38);
+    --card: rgba(255,255,255,.06);
+    --card-border: rgba(255,255,255,.09);
+    --surface: rgba(255,255,255,.07);
+    --surface-strong: rgba(255,255,255,.1);
+    --stroke: rgba(255,255,255,.15);
+    --line: rgba(255,255,255,.07);
+    --bar-bg: rgba(255,255,255,.08);
+    --dot-off: rgba(255,255,255,.15);
+    --spinner-track: rgba(255,255,255,.2);
+    --glow1: rgba(38,115,230,.35);
+    --glow2: rgba(26,204,178,.25);
+    --glow3: rgba(140,77,230,.22);
+    --shadow: rgba(0,0,0,.35);
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg: #edf0f6;
+    --text: #101828;
+    --text-high: rgba(16,24,40,.85);
+    --text2: rgba(16,24,40,.75);
+    --muted: rgba(16,24,40,.6);
+    --muted2: rgba(16,24,40,.55);
+    --faint: rgba(16,24,40,.45);
+    --faint2: rgba(16,24,40,.38);
+    --card: #ffffff;
+    --card-border: rgba(16,24,40,.1);
+    --surface: rgba(16,24,40,.05);
+    --surface-strong: rgba(16,24,40,.08);
+    --stroke: rgba(16,24,40,.16);
+    --line: rgba(16,24,40,.08);
+    --bar-bg: rgba(16,24,40,.08);
+    --dot-off: rgba(16,24,40,.18);
+    --spinner-track: rgba(16,24,40,.18);
+    --glow1: rgba(64,102,255,.2);
+    --glow2: rgba(26,191,166,.16);
+    --glow3: rgba(140,77,230,.13);
+    --shadow: rgba(16,24,40,.1);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { -webkit-text-size-adjust: 100%; }
   body {
-    background: #070a12; color: #fff;
+    background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     min-height: 100vh;
   }
   .bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
   .glow { position: absolute; border-radius: 50%; filter: blur(90px); }
-  .g1 { width: 340px; height: 340px; background: rgba(38,115,230,.35); top: -120px; left: -140px; }
-  .g2 { width: 300px; height: 300px; background: rgba(26,204,178,.25); top: 200px; right: -150px; }
-  .g3 { width: 280px; height: 280px; background: rgba(140,77,230,.22); bottom: -100px; left: -120px; }
-  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 28px 20px 44px; }
+  .g1 { width: 340px; height: 340px; background: var(--glow1); top: -120px; left: -140px; }
+  .g2 { width: 300px; height: 300px; background: var(--glow2); top: 200px; right: -150px; }
+  .g3 { width: 280px; height: 280px; background: var(--glow3); bottom: -100px; left: -120px; }
+  .wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 28px 20px 120px; }
   .card {
-    background: rgba(255,255,255,.06);
-    border: 1px solid rgba(255,255,255,.09);
+    background: var(--card);
+    border: 1px solid var(--card-border);
     border-radius: 20px;
     padding: 16px;
     margin-bottom: 16px;
+    box-shadow: 0 8px 24px var(--shadow);
   }
   header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
   header h1 { font-size: 34px; font-weight: 800; letter-spacing: 1px; }
-  header .sub { font-size: 12px; font-weight: 600; letter-spacing: 3px; color: rgba(255,255,255,.45); margin-top: 4px; }
+  header .sub { font-size: 12px; font-weight: 600; letter-spacing: 3px; color: var(--faint); margin-top: 4px; }
   .shield {
     width: 56px; height: 56px; border-radius: 18px;
-    background: rgba(255,255,255,.08);
+    background: var(--surface-strong);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
-  .search-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.07); border-radius: 14px; padding: 13px 14px; }
+  .search-row { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 13px 14px; }
   .search-row input {
     flex: 1; background: transparent; border: none; outline: none;
-    color: #fff; font-size: 16px; min-width: 0;
+    color: var(--text); font-size: 16px; min-width: 0;
   }
-  .search-row input::placeholder { color: rgba(255,255,255,.4); }
-  .search-row .clear { background: none; border: none; color: rgba(255,255,255,.5); font-size: 18px; cursor: pointer; display: none; }
+  .search-row input::placeholder { color: var(--faint2); }
+  .search-row .clear { background: none; border: none; color: var(--muted2); font-size: 18px; cursor: pointer; display: none; }
   .btn-row { display: flex; gap: 12px; margin-top: 12px; }
   button { font-family: inherit; cursor: pointer; }
   .btn-primary, .btn-secondary {
@@ -52,105 +102,150 @@
     font-size: 16px; font-weight: 700; color: #fff;
   }
   .btn-primary { background: linear-gradient(90deg, #1abfa6, #4066ff); }
-  .btn-secondary { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15); }
+  .btn-secondary { background: var(--surface-strong); border: 1px solid var(--stroke); color: var(--text); }
   button:active { transform: scale(.97); opacity: .9; }
   .btn-primary:disabled, .btn-secondary:disabled { opacity: .55; }
-  /* Tabs */
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-  .tab {
-    flex: 1; padding: 10px 0; border-radius: 12px; border: 1px solid rgba(255,255,255,.12);
-    background: rgba(255,255,255,.05); color: rgba(255,255,255,.65); font-size: 14px; font-weight: 700;
+  /* 主题切换：深色 / 浅色 / 跟随系统（默认深色，选了存本地） */
+  .theme-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .theme-row .tlabel { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+  .theme-seg { display: flex; gap: 6px; flex: 1; }
+  .theme-seg button {
+    flex: 1; padding: 8px 0; border-radius: 999px; border: 1px solid var(--stroke);
+    background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700;
   }
-  .tab.active { background: linear-gradient(90deg, #1abfa6, #4066ff); color: #fff; border-color: transparent; }
+  .theme-seg button.active { background: linear-gradient(90deg, #1abfa6, #4066ff); color: #fff; border-color: transparent; }
+  /* 底部毛玻璃标签栏（参考图样式）：固定底部，内容区留出高度 */
+  .tabs {
+    position: fixed; z-index: 10;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%);
+    width: min(560px, calc(100% - 24px));
+    display: flex; gap: 8px; padding: 8px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 8px 24px var(--shadow);
+  }
+  .tab {
+    flex: 1; padding: 10px 0; border-radius: 12px; border: none;
+    background: transparent; color: var(--muted); font-size: 14px; font-weight: 700;
+  }
+  .tab.active { background: linear-gradient(90deg, #1abfa6, #4066ff); color: #fff; }
   .tabpane[hidden] { display: none; }
   .ip-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .ip-line .label { font-size: 12px; color: rgba(255,255,255,.5); margin-bottom: 4px; }
+  .ip-line .label { font-size: 12px; color: var(--muted2); margin-bottom: 4px; }
   .ip-line .ip { font-size: 26px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
   .copy-btn {
     flex-shrink: 0; padding: 8px 14px; border-radius: 999px; border: none;
-    background: rgba(255,255,255,.1); color: #fff; font-size: 13px; font-weight: 600;
+    background: var(--surface-strong); color: var(--text); font-size: 13px; font-weight: 600;
   }
+  /* Hero 大卡：地区 + 地球 + 可达大数字 + 实时/完成徽标（点一下进连通页） */
+  .hero { cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 20px; }
+  .hero .earth { font-size: 56px; line-height: 1; flex-shrink: 0; }
+  .hero .hmain { flex: 1; min-width: 0; }
+  .hero .hloc { font-size: 14px; font-weight: 700; color: var(--muted); overflow-wrap: break-word; }
+  .hero .hbig { font-size: 40px; font-weight: 800; line-height: 1.1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+  .hero .hbig small { font-size: 18px; font-weight: 700; color: var(--muted); }
+  .hero .hsub { font-size: 12px; color: var(--faint); margin-top: 2px; }
+  .hero .badge {
+    display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 999px;
+    background: rgba(51,214,154,.16); color: #1fae76;
+  }
+  html[data-theme="dark"] .hero .badge { color: #33d69a; }
+  .hero .badge.live { background: rgba(255,191,64,.16); color: #b97f10; }
+  html[data-theme="dark"] .hero .badge.live { color: #ffbf40; }
+  .hero .badge .pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 5px; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  .live-note { font-size: 12px; color: var(--faint); text-align: center; margin: -8px 0 16px; }
   /* 概率条 */
   .prob { margin: 14px 0 4px; }
   .prob-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
   .prob-head .name { font-size: 15px; font-weight: 700; }
   .prob-head .pct { font-size: 26px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar { height: 10px; border-radius: 999px; background: var(--bar-bg); overflow: hidden; }
   .bar > div { height: 100%; border-radius: 999px; transition: width .8s ease-out; }
   .verdict { text-align: center; font-size: 17px; font-weight: 800; margin: 14px 0 4px; }
-  .level-line { text-align: center; font-size: 14px; color: rgba(255,255,255,.6); }
+  .level-line { text-align: center; font-size: 14px; color: var(--muted); }
   .level-line b { font-size: 15px; }
-  .advice { text-align: center; font-size: 15px; line-height: 1.6; color: rgba(255,255,255,.75); padding: 8px 10px 0; }
-  .legacy { text-align: center; font-size: 12px; color: rgba(255,255,255,.38); margin-top: 10px; }
+  .advice { text-align: center; font-size: 15px; line-height: 1.6; color: var(--text2); padding: 8px 10px 0; }
+  .legacy { text-align: center; font-size: 12px; color: var(--faint2); margin-top: 10px; }
   .sec-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
-  .sec-note { font-size: 13px; line-height: 1.7; color: rgba(255,255,255,.55); margin-top: 10px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .tile { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 14px; }
-  .tile .t { font-size: 12px; color: rgba(255,255,255,.55); margin-bottom: 6px; }
+  .sec-note { font-size: 13px; line-height: 1.7; color: var(--muted2); margin-top: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px; }
+  .tile .t { font-size: 12px; color: var(--muted2); margin-bottom: 6px; }
   .tile .v { font-size: 15px; font-weight: 700; line-height: 1.4; word-break: break-word; }
   .tile .v.alert { color: #ff9a3d; }
-  .meta { text-align: center; font-size: 12px; color: rgba(255,255,255,.4); margin-top: 4px; }
+  .meta { text-align: center; font-size: 12px; color: var(--faint2); margin-top: 4px; }
+  /* 风险检测两格（首页摘要，点一下进 AI 风险页） */
+  .risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .risk-cell { background: var(--surface); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px; cursor: pointer; }
+  .risk-cell .t { font-size: 12px; color: var(--muted2); margin-bottom: 6px; }
+  .risk-cell .v { font-size: 15px; font-weight: 800; line-height: 1.4; }
+  .risk-cell .s { font-size: 12px; color: var(--faint); margin-top: 4px; line-height: 1.5; }
   /* 场景 */
   .scen { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
-  .scen + .scen { border-top: 1px solid rgba(255,255,255,.08); }
+  .scen + .scen { border-top: 1px solid var(--line); }
   .scen .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
   .scen .sname { font-size: 15px; font-weight: 700; }
-  .scen .sreason { font-size: 13px; color: rgba(255,255,255,.6); line-height: 1.5; margin-top: 2px; }
+  .scen .sreason { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
   .scen .status { margin-left: auto; font-size: 13px; font-weight: 800; white-space: nowrap; padding-top: 2px; }
   /* 探测行 */
   .group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 18px 0 6px; }
   .group-head:first-child { margin-top: 0; }
   .group-head h3 { font-size: 16px; font-weight: 800; }
-  .group-head .stats { font-size: 12px; color: rgba(255,255,255,.55); white-space: nowrap; }
+  .group-head .stats { font-size: 12px; color: var(--muted2); white-space: nowrap; }
   .probe { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
-  .probe + .probe { border-top: 1px solid rgba(255,255,255,.06); }
+  .probe + .probe { border-top: 1px solid var(--line); }
   .probe .pname { font-size: 14px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .probe .pname small { color: rgba(255,255,255,.45); font-weight: 400; }
+  .probe .pname small { color: var(--faint); font-weight: 400; }
   .probe .dots { display: flex; gap: 5px; margin-left: auto; flex-shrink: 0; }
-  .probe .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.15); }
+  .probe .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-off); }
   .probe .dot.ok { background: #33d69a; }
   .probe .dot.bad { background: #ff4d59; }
   .probe .pms { font-size: 13px; font-weight: 800; min-width: 64px; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .probe .pstatus { font-size: 12px; font-weight: 700; min-width: 34px; text-align: right; }
-  .ms-fast { color: #33d69a; } .ms-mid { color: #ffbf40; } .ms-slow { color: #ff4d59; } .ms-none { color: rgba(255,255,255,.45); }
+  .ms-fast { color: #33d69a; } .ms-mid { color: #ffbf40; } .ms-slow { color: #ff4d59; } .ms-none { color: var(--faint); }
   .badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
   /* 比对表 */
   table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
-  table.cmp th, table.cmp td { padding: 8px 4px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.07); word-break: break-word; vertical-align: top; }
-  table.cmp th { color: rgba(255,255,255,.5); font-weight: 600; font-size: 12px; }
-  table.cmp td:first-child { color: rgba(255,255,255,.6); white-space: nowrap; }
+  table.cmp th, table.cmp td { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--line); word-break: break-word; vertical-align: top; }
+  table.cmp th { color: var(--muted2); font-weight: 600; font-size: 12px; }
+  table.cmp td:first-child { color: var(--muted); white-space: nowrap; }
   table.cmp td.diff { color: #ffbf40; font-weight: 700; }
   .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; }
-  .kv + .kv { border-top: 1px solid rgba(255,255,255,.06); }
-  .kv .k { color: rgba(255,255,255,.55); flex-shrink: 0; }
+  .kv + .kv { border-top: 1px solid var(--line); }
+  .kv .k { color: var(--muted2); flex-shrink: 0; }
   .kv .v { font-weight: 700; text-align: right; word-break: break-word; }
   .kv .v.alert { color: #ff9a3d; }
   .kv .v.ok { color: #33d69a; }
   .hist-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .hist-head h2 { font-size: 17px; font-weight: 800; }
-  .hist-head button { background: none; border: none; color: rgba(255,255,255,.6); font-size: 14px; }
+  .hist-head button { background: none; border: none; color: var(--muted); font-size: 14px; }
   .hist-row {
     display: flex; align-items: center; gap: 8px; width: 100%;
-    background: none; border: none; color: #fff; text-align: left; padding: 10px 0;
+    background: none; border: none; color: var(--text); text-align: left; padding: 10px 0;
   }
-  .hist-row + .hist-row { border-top: 1px solid rgba(255,255,255,.08); }
+  .hist-row + .hist-row { border-top: 1px solid var(--line); }
   .hist-row .hip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; }
   .hist-row .badge { margin-left: auto; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; }
   .hist-row .hscore { font-weight: 800; font-size: 15px; }
-  .loading { text-align: center; padding: 36px 0; color: rgba(255,255,255,.7); }
+  .loading { text-align: center; padding: 36px 0; color: var(--text2); }
   .spinner {
     width: 28px; height: 28px; margin: 0 auto 14px; border-radius: 50%;
-    border: 3px solid rgba(255,255,255,.2); border-top-color: #fff;
+    border: 3px solid var(--spinner-track); border-top-color: var(--text);
     animation: spin 0.8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   .error {
     display: none; background: rgba(255,77,89,.12); border: 1px solid rgba(255,77,89,.35);
-    color: #ffb3b8; border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px;
+    color: #ff6b74; border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px;
   }
-  .empty { text-align: center; padding: 28px 10px; color: rgba(255,255,255,.55); font-size: 15px; line-height: 1.7; }
-  footer { text-align: center; font-size: 12px; color: rgba(255,255,255,.4); line-height: 1.9; margin-top: 8px; }
-  footer b { color: rgba(255,255,255,.6); }
+  html[data-theme="dark"] .error { color: #ffb3b8; }
+  .empty { text-align: center; padding: 28px 10px; color: var(--muted2); font-size: 15px; line-height: 1.7; }
+  footer { text-align: center; font-size: 12px; color: var(--faint2); line-height: 1.9; margin-top: 8px; }
+  footer b { color: var(--muted); }
 </style>
 </head>
 <body>
@@ -172,13 +267,21 @@
 
   <div class="card">
     <div class="search-row">
-      <span style="color:rgba(255,255,255,.5)">&#128269;</span>
+      <span style="color:var(--muted2)">&#128269;</span>
       <input id="ipInput" type="text" placeholder="输入 IP 地址，例如 8.8.8.8" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button class="clear" id="clearBtn" type="button">&times;</button>
     </div>
     <div class="btn-row">
       <button class="btn-primary" id="checkBtn" type="button">&#128737; 检测该 IP</button>
       <button class="btn-secondary" id="myIpBtn" type="button">&#128205; 本机 IP</button>
+    </div>
+    <div class="theme-row">
+      <span class="tlabel">主题</span>
+      <div class="theme-seg">
+        <button type="button" data-theme-opt="dark">深色</button>
+        <button type="button" data-theme-opt="light">浅色</button>
+        <button type="button" data-theme-opt="system">跟随系统</button>
+      </div>
     </div>
   </div>
 
@@ -193,6 +296,18 @@
 
   <!-- 检测页 -->
   <div class="tabpane" id="pane-detect">
+    <!-- Hero 大卡：地区 + 地球 + 可达大数字 + 实时/完成徽标（点一下进连通页） -->
+    <div class="card hero" id="heroCard" role="button" tabindex="0" title="查看连通性">
+      <div class="earth">&#127758;</div>
+      <div class="hmain">
+        <div class="hloc" id="heroLoc">—</div>
+        <div class="hbig"><span id="heroBig">—</span><small>/44 可达</small></div>
+        <div class="hsub" id="heroSub">连通性检测未开始</div>
+        <span class="badge" id="heroBadge">未开始</span>
+      </div>
+    </div>
+    <div class="live-note" id="liveNote"></div>
+
     <div class="card loading" id="loadingBox" hidden>
       <div class="spinner"></div>
       正在查询 IP 信息…
@@ -220,6 +335,23 @@
       </div>
 
       <div class="grid" id="tileGrid"></div>
+
+      <div class="card">
+        <div class="sec-title">风险检测</div>
+        <div class="risk-grid">
+          <div class="risk-cell" id="riskClaude" role="button" tabindex="0" title="去 AI 风险页检测">
+            <div class="t">Claude 检测</div>
+            <div class="v" id="riskClaudeV">未检测</div>
+            <div class="s" id="riskClaudeS">点一下去测 claude.ai / anthropic.com</div>
+          </div>
+          <div class="risk-cell" id="riskGpt" role="button" tabindex="0" title="去 AI 风险页检测">
+            <div class="t">ChatGPT · Codex 检测</div>
+            <div class="v" id="riskGptV">未检测</div>
+            <div class="s" id="riskGptS">点一下去测 ChatGPT / OpenAI API / Codex</div>
+          </div>
+        </div>
+      </div>
+
       <div class="meta" id="metaText"></div>
     </div>
 
@@ -238,7 +370,7 @@
   <div class="tabpane" id="pane-connect" hidden>
     <div class="card">
       <div class="sec-title">网络连通性</div>
-      <div style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.7">本机直接向各站发起轻量请求，测往返延迟。每站测 3 轮取中位数，圆点逐轮点亮；<b style="color:rgba(255,255,255,.85)">测完自动循环接着测，数字持续更新</b>，点「停止监测」停下。</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7">本机直接向各站发起轻量请求，测往返延迟。每站测 3 轮取中位数，圆点逐轮点亮；<b style="color:var(--text-high)">测完自动循环接着测，数字持续更新</b>，点「停止监测」停下。</div>
       <div class="btn-row">
         <button class="btn-primary" id="connRunBtn" type="button">开始持续监测</button>
         <button class="btn-secondary" id="latRunBtn" type="button">只测全球延迟</button>
@@ -248,7 +380,7 @@
     <div id="connGroups"></div>
     <div class="card">
       <div class="sec-title">全球延迟</div>
-      <div style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.7;margin-bottom:6px">本机到各区域代表站点的延迟（1 轮）。着色：≤150ms 绿，151–350ms 琥珀，&gt;350ms 红。</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:6px">本机到各区域代表站点的延迟。HTTP 请求耗时（含 DNS 与建连），每站 3 轮取最快，自动循环更新。着色：≤150ms 绿，151–350ms 琥珀，&gt;350ms 红。</div>
       <div id="latencyList"><div class="empty" style="padding:12px">点「开始检测」或「只测全球延迟」开始</div></div>
     </div>
   </div>
@@ -257,7 +389,7 @@
   <div class="tabpane" id="pane-ai" hidden>
     <div class="card">
       <div class="sec-title">AI 风险检测</div>
-      <div style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.7">实测 AI 服务端点可达性，再结合本机 IP 的纯度信号评估。</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7">实测 AI 服务端点可达性，再结合本机 IP 的纯度信号评估。</div>
       <div class="btn-row">
         <button class="btn-primary" id="aiRunBtn" type="button">开始检测</button>
       </div>
@@ -270,7 +402,7 @@
   <div class="tabpane" id="pane-deep" hidden>
     <div class="card">
       <div class="sec-title">IP 深度查询</div>
-      <div style="font-size:13px;color:rgba(255,255,255,.6);line-height:1.7">多源比对、黑名单、DNS 与 UDP 出口。本页全部是本机实测或公开免费接口返回的数据；做不出的项显示「暂不支持」，不编造结果。</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7">多源比对、黑名单、DNS 与 UDP 出口。本页全部是本机实测或公开免费接口返回的数据；做不出的项显示「暂不支持」，不编造结果。</div>
       <div class="btn-row">
         <button class="btn-primary" id="deepRunBtn" type="button">开始检测</button>
       </div>
@@ -311,7 +443,7 @@
         <div class="sec-note">启发式判断：机房 / 代理出口常被用于自动化流量，住宅出口更像真人使用，仅供参考。</div>
       </div>
       <div class="card">
-        <div class="sec-title">端口探测 <span style="font-weight:400;color:rgba(255,255,255,.5);font-size:13px">· 出站连通性</span></div>
+        <div class="sec-title">端口探测 <span style="font-weight:400;color:var(--muted2);font-size:13px">· 出站连通性</span></div>
         <div id="portsBox"></div>
         <div class="sec-note">暂不支持：浏览器无法发起 TCP 连接。</div>
       </div>
@@ -335,6 +467,68 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "-").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ============ 主题：深色 / 浅色 / 跟随系统（默认深色参考图样式，存本地沿用） ============ */
+const THEME_KEY = "ippurity.theme.v1";
+function systemTheme() {
+  try { return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; } catch (e) { return "dark"; }
+}
+function themeSetting() {
+  try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { return "dark"; }
+}
+function applyTheme(setting) {
+  const eff = setting === "system" ? systemTheme() : setting;
+  document.documentElement.dataset.theme = eff;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = eff === "light" ? "#edf0f6" : "#070a12";
+  document.querySelectorAll("[data-theme-opt]").forEach(b =>
+    b.classList.toggle("active", b.dataset.themeOpt === setting));
+}
+function setTheme(setting) {
+  try { localStorage.setItem(THEME_KEY, setting); } catch (e) {}
+  applyTheme(setting);
+}
+document.querySelectorAll("[data-theme-opt]").forEach(b =>
+  b.addEventListener("click", () => setTheme(b.dataset.themeOpt)));
+try {
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+    if (themeSetting() === "system") applyTheme("system");
+  });
+} catch (e) {}
+/* ?theme=dark|light|system 只影响本次打开（截图 / 分享用），不写本地存储 */
+const themeParam = new URLSearchParams(location.search).get("theme");
+applyTheme(["dark", "light", "system"].includes(themeParam) ? themeParam : themeSetting());
+
+/* ============ Hero 大卡：可达 X/44 + 实时/完成徽标（与 iOS 首页 hero 一致） ============ */
+let lastAi = { claude: null, gpt: null };  // 首页风险两格的最后一次 AI 检测结果
+function updateHero() {
+  const total = connState.length || 44;
+  const ok = connState.filter(p => p.rounds.some(r => r != null && r >= 0)).length;
+  $("heroBig").textContent = connState.length ? String(ok) : "—";
+  const badge = $("heroBadge");
+  if (connRunning) {
+    badge.className = "badge live";
+    badge.innerHTML = `<span class="pulse"></span>实时检测中 · 第 ${connLoopCount} 轮`;
+    $("heroSub").textContent = `44 站持续监测中 · 已完成 ${connLoopCount - 1} 轮`;
+  } else if (connLoopCount > 0) {
+    badge.className = "badge";
+    badge.textContent = "✓ 测试完成";
+    $("heroSub").textContent = `44 站 · 可达 ${ok}/${total} · 第 ${connLoopCount} 轮`;
+  } else {
+    badge.className = "badge";
+    badge.textContent = "未开始";
+    $("heroSub").textContent = "连通性检测未开始";
+  }
+}
+function updateRiskCells() {
+  [["claude", "riskClaudeV", "riskClaudeS"], ["gpt", "riskGptV", "riskGptS"]].forEach(([key, vId, sId]) => {
+    const r = lastAi[key];
+    if (!r) return;
+    $(vId).textContent = r.score == null ? "无法评估" : `${r.score} 分 · ${r.level}`;
+    $(vId).style.color = r.score == null ? "#ffbf40" : r.score >= 70 ? "#33d69a" : r.score >= 50 ? "#ffbf40" : "#ff4d59";
+    $(sId).textContent = r.advice;
+  });
+}
 
 /* ============ 概率与等级（与 iOS IPModels.swift 同一套规则） ============ */
 const DC_KEYWORDS = [
@@ -440,6 +634,7 @@ function probBar(label, pct, color) {
 function render(r) {
   $("emptyBox").hidden = true;
   $("resultBox").hidden = false;
+  $("heroLoc").textContent = r.location && r.location !== "-" ? r.location : "—";
   $("ipText").textContent = r.ip;
   $("probBox").innerHTML =
     probBar("纯度概率", r.purityProb, r.level.color) +
@@ -503,7 +698,7 @@ function renderHistory() {
     return `<button class="hist-row" type="button" data-ip="${esc(h.ip)}">
        <span class="hip">${esc(h.ip)}</span>
        <span class="badge" style="color:${h.color};background:${h.color}26">${esc(h.level)}</span>
-       <span class="hscore">${pct}%</span><span style="color:rgba(255,255,255,.4)">›</span>
+       <span class="hscore">${pct}%</span><span style="color:var(--faint2)">›</span>
      </button>`;
   }).join("");
   document.querySelectorAll(".hist-row").forEach(b =>
@@ -512,11 +707,13 @@ function renderHistory() {
 }
 
 /* 三源并行：ipwho.is 直连 + ip-api.com 走服务端代理（失败重试一次）+ ipinfo.io 直连 */
-async function checkIP(ip) {
+/* silent=true 是自动检测 / 60 秒静默刷新：不闪加载态、不弹红条，失败只在 hero 下写一行
+   内联状态、保留上次结果（与 iOS“自动检测永不弹阻塞弹窗”一致）；手动点查仍走红条报错。 */
+async function checkIP(ip, opts = {}) {
+  const silent = !!opts.silent;
   const target = (ip || "").trim();
-  if (target && !validIP(target)) { showError("IP 地址格式不正确"); return; }
-  setLoading(true);
-  $("errorBox").style.display = "none";
+  if (target && !validIP(target)) { if (!silent) showError("IP 地址格式不正确"); return; }
+  if (!silent) { setLoading(true); $("errorBox").style.display = "none"; }
   try {
     const whoP = fetch("https://ipwho.is/" + target).then(r => r.json()).catch(() => null);
     const infoP = fetch("https://ipinfo.io/" + (target ? target + "/" : "") + "json")
@@ -556,10 +753,16 @@ async function checkIP(ip) {
     currentReport = report;
     render(report);
     saveHistory(report);
+    $("liveNote").textContent = "";
   } catch (e) {
-    showError("查询失败：" + (e.message || "网络错误"));
+    if (silent) {
+      // 自动检测失败：不弹红条、不清上次结果，只写内联状态，下次 60 秒循环再重试
+      $("liveNote").textContent = "自动检测失败，正在重试…（" + (e.message || "网络错误") + "）";
+    } else {
+      showError("查询失败：" + (e.message || "网络错误"));
+    }
   } finally {
-    setLoading(false);
+    if (!silent) setLoading(false);
   }
 }
 
@@ -568,7 +771,7 @@ const TAB_AUTO = { connect: false, ai: false, deep: false };
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
   document.querySelectorAll(".tabpane").forEach(p => { p.hidden = p.id !== "pane-" + name; });
-  if (name === "connect" && !TAB_AUTO.connect) { TAB_AUTO.connect = true; runConnectivity(); }
+  if (name === "connect" && !TAB_AUTO.connect) { TAB_AUTO.connect = true; if (!connRunning) runConnectivity(); }
   if (name === "ai" && !TAB_AUTO.ai) { TAB_AUTO.ai = true; runAIRisk(); }
   if (name === "deep" && !TAB_AUTO.deep) { TAB_AUTO.deep = true; runDeep(); }
 }
@@ -646,7 +849,7 @@ function renderConnSkeleton() {
         <span class="pname">${esc(p[0])} <small>${esc(p[1].replace("https://", ""))}</small></span>
         <span class="dots">${[0, 1, 2].map(r => `<span class="dot" id="dot-${id}-${r}"></span>`).join("")}</span>
         <span class="pms ms-none" id="ms-${id}">—</span>
-        <span class="pstatus" id="st-${id}" style="color:rgba(255,255,255,.45)">—</span>
+        <span class="pstatus" id="st-${id}" style="color:var(--faint)">—</span>
       </div>`;
     }).join("")}</div>`).join("");
 }
@@ -659,6 +862,7 @@ function updateGroupStats(region) {
   const el = $("stats-" + region);
   if (el) el.textContent = `可达 ${ok.length}/${group.length}` + (avg != null ? ` · 平均 ${avg}ms` : "") +
     (connLoopCount > 0 ? ` · 第 ${connLoopCount} 轮` : "");
+  updateHero();
 }
 function updateProbeRow(p) {
   const id = p.id;
@@ -670,7 +874,7 @@ function updateProbeRow(p) {
   const msEl = $("ms-" + id), stEl = $("st-" + id);
   if (msEl) { msEl.textContent = med != null ? med + "ms" : "—"; msEl.className = "pms " + msClass(med); }
   if (stEl) {
-    const map = { pending: ["—", "rgba(255,255,255,.45)"], testing: ["测…", "#ffbf40"], ok: ["可达", "#33d69a"], timeout: ["超时", "#ff4d59"], failed: ["失败", "#ff4d59"] };
+    const map = { pending: ["—", "var(--faint)"], testing: ["测…", "#ffbf40"], ok: ["可达", "#33d69a"], timeout: ["超时", "#ff4d59"], failed: ["失败", "#ff4d59"] };
     const s = map[p.status] || map.pending;
     stEl.textContent = s[0]; stEl.style.color = s[1];
   }
@@ -712,6 +916,7 @@ async function runConnLoop() {
   connLoop = false;
   connRunning = false;
   $("connRunBtn").textContent = "开始持续监测";
+  updateHero();
 }
 async function runConnOnce() {
   connState.forEach(p => { p.rounds = [null, null, null]; p.status = "pending"; });
@@ -724,6 +929,10 @@ async function runConnOnce() {
   if (!connStopRequested) await runLatency();
 }
 async function runConnectivity() { toggleConnectivity(); }
+/* 全球延迟：13 站并行，每站 3 轮取最快；GET 直测（不走 HEAD，个别站会把 HEAD 挂起拖慢），
+   超时 6 秒；每轮出数就地更新，不用等 3 轮跑完。量的是整次 HTTP 请求耗时（含 DNS 与建连）。
+   浏览器限制：no-cors 下 Range 不是 CORS 安全头、会被丢弃，实际发的是普通 GET；
+   与 iOS 的 GET Range 直测意图一致（只取响应头就计时，不读正文）。 */
 async function runLatency() {
   if (latRunning) return;
   latRunning = true;
@@ -731,16 +940,25 @@ async function runLatency() {
     <div class="probe" id="lat-${i}">
       <span class="pname">${esc(t[0])} <small>${esc(t[1])}</small></span>
       <span class="pms ms-none" id="latms-${i}" style="margin-left:auto">—</span>
-      <span class="pstatus" id="latst-${i}" style="color:rgba(255,255,255,.45)">—</span>
+      <span class="pstatus" id="latst-${i}" style="color:var(--faint)">—</span>
     </div>`).join("");
   await Promise.all(LATENCY_TARGETS.map(async (t, i) => {
     const st = $("latst-" + i), msEl = $("latms-" + i);
     if (st) { st.textContent = "测…"; st.style.color = "#ffbf40"; }
-    const out = await headProbe(t[2], 8000);
-    if (msEl) { msEl.textContent = out.ok ? out.ms + "ms" : "—"; msEl.className = "pms " + msClass(out.ok ? out.ms : null); }
+    let best = null, sawTimeout = false, sawFailed = false;
+    for (let round = 0; round < 3; round++) {
+      const out = await getProbe(t[2], 6000);
+      if (out.ok) { best = best == null ? out.ms : Math.min(best, out.ms); }
+      else if (out.timeout) sawTimeout = true;
+      else sawFailed = true;
+      // 每轮出数就地更新
+      if (msEl && best != null) { msEl.textContent = best + "ms"; msEl.className = "pms " + msClass(best); }
+      if (round < 2) await new Promise(r => setTimeout(r, 100));
+    }
+    if (msEl && best == null) { msEl.textContent = "—"; msEl.className = "pms ms-none"; }
     if (st) {
-      if (out.ok) { st.textContent = "可达"; st.style.color = "#33d69a"; }
-      else { st.textContent = out.timeout ? "超时" : "失败"; st.style.color = "#ff4d59"; }
+      if (best != null) { st.textContent = "可达"; st.style.color = "#33d69a"; }
+      else { st.textContent = sawFailed ? "失败" : "超时"; st.style.color = "#ff4d59"; }
     }
   }));
   latRunning = false;
@@ -777,11 +995,11 @@ async function runAIRisk() {
   $("aiRunBtn").disabled = true;
   $("aiGroups").innerHTML = AI_SERVICES.map(s => `
     <div class="card"><div class="sec-title">${s.title}</div>
-      <div id="ai-score-${s.key}" style="font-size:14px;color:rgba(255,255,255,.6);margin-bottom:8px">检测中…</div>
+      <div id="ai-score-${s.key}" style="font-size:14px;color:var(--muted);margin-bottom:8px">检测中…</div>
       ${s.endpoints.map((e, i) => `<div class="probe" id="ai-${s.key}-${i}">
         <span class="pname">${esc(e[0])} <small>${esc(e[1].replace("https://", ""))}</small></span>
         <span class="pms ms-none" id="aims-${s.key}-${i}" style="margin-left:auto">—</span>
-        <span class="pstatus" id="aist-${s.key}-${i}" style="color:rgba(255,255,255,.45)">—</span>
+        <span class="pstatus" id="aist-${s.key}-${i}" style="color:var(--faint)">—</span>
       </div>`).join("")}
     </div>`).join("");
   const report = await waitForReport(15000);
@@ -802,15 +1020,19 @@ async function runAIRisk() {
     if (!box) return;
     if (!anyOk) {
       box.innerHTML = `本机评估分：<b style="color:#ffbf40">无法评估</b> · 服务端点不可达，无法评估，请检查网络后重试。`;
+      lastAi[s.key] = { score: null, level: "无法评估", advice: "服务端点不可达，无法评估，请检查网络后重试。" };
     } else if (!report) {
       box.innerHTML = `本机评估分：<b style="color:#ffbf40">无法评估</b> · 端点可达，但还没有 IP 检测报告（先在「检测」页查一个 IP）。`;
+      lastAi[s.key] = { score: null, level: "无法评估", advice: "端点可达，但还没有 IP 检测报告。" };
     } else {
       const score = report.purityProb;
       const lv = score >= 70 ? ["低风险", "#33d69a", "IP 干净，服务端点通畅，正常使用。"]
         : score >= 50 ? ["中风险", "#ffbf40", "有一定风险特征，个别操作可能触发验证。"]
         : ["高风险", "#ff4d59", "风险特征明显，服务可能拦截或要求验证，建议换干净 IP。"];
       box.innerHTML = `本机评估分：<b style="color:${lv[1]};font-size:20px">${score}</b> · <b style="color:${lv[1]}">${lv[0]}</b><br><span style="font-size:13px">${lv[2]}</span>`;
+      lastAi[s.key] = { score, level: lv[0], advice: lv[2] };
     }
+    updateRiskCells();  // 首页风险两格同步更新
   }));
   aiRunning = false;
   $("aiRunBtn").disabled = false;
@@ -878,7 +1100,7 @@ async function runDNSBL(ip) {
   const box = $("dnsblBox");
   const isV4 = ip && ip.split(".").length === 4 && !ip.includes(":");
   box.innerHTML = DNSBL_ZONES.map((z, i) =>
-    `<div class="kv"><span class="k">${z[1]} <span style="color:rgba(255,255,255,.4)">${z[0]}</span></span><span class="v" id="dnsbl-${i}">检测中…</span></div>`).join("");
+    `<div class="kv"><span class="k">${z[1]} <span style="color:var(--faint2)">${z[0]}</span></span><span class="v" id="dnsbl-${i}">检测中…</span></div>`).join("");
   if (!isV4) {
     DNSBL_ZONES.forEach((z, i) => { const el = $("dnsbl-" + i); if (el) el.textContent = "仅支持 IPv4"; });
     return;
@@ -1082,7 +1304,27 @@ const params = new URLSearchParams(location.search);
 const startTab = params.get("tab");
 const startIp = params.get("ip");
 renderHistory();
-checkIP(startIp || "");
+updateHero();
+/* Hero 点一下进连通页；首页风险两格点一下进 AI 风险页并开始测 */
+$("heroCard").addEventListener("click", () => switchTab("connect"));
+$("heroCard").addEventListener("keydown", e => { if (e.key === "Enter") switchTab("connect"); });
+[["riskClaude", "claude"], ["riskGpt", "gpt"]].forEach(([id]) => {
+  $(id).addEventListener("click", () => { switchTab("ai"); runAIRisk(); });
+});
+/* 进界面就自动开始实时测（与 iOS 一致）：本机/指定 IP 自动检测 + 连通 44 站自动循环，
+   hero 的 X/44 从打开起就是实时数字。初始检测走静默通道：失败不弹红条、只写内联状态。 */
+checkIP(startIp || "", { silent: true });
+if (!connRunning) runConnLoop();
+/* 本机 IP 每 60 秒静默刷新；输了指定 IP 就持续测它（与 iOS startLiveIP 一致）。
+   失败保留上次结果、不弹错，下次循环再重试。 */
+let liveRefreshing = false;
+setInterval(async () => {
+  if (liveRefreshing || $("checkBtn").disabled) return;
+  liveRefreshing = true;
+  try {
+    await checkIP(currentReport ? currentReport.ip : (startIp || ""), { silent: true });
+  } finally { liveRefreshing = false; }
+}, 60000);
 if (startTab && ["connect", "ai", "deep"].includes(startTab)) switchTab(startTab);
 </script>
 </body>
