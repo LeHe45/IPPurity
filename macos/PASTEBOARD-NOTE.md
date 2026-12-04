@@ -1,8 +1,10 @@
 # 粘贴板跨平台方案（合入说明）
 
-> 状态：**待合入，macOS 版今天还编不过。**
-> 原因在共享源码 `../IPPurity/ContentView.swift` 的复制按钮里（第 209 行），
-> 现在不改它——等 iOS 版上传完成后再统一合入下面这一个补丁。
+> 状态：**已合入（2026-12-05）。**
+> iOS v2.0 构建通过（run #70，提交 `14b04710`）后，本文的补丁与附录的两处、
+> 外加 AI Tab 图标一处，共 4 处改动已全部合入共享源码；macOS 工程也已登记
+> 9 个新文件并升到 2.0。**实际编译仍未验证**（本机无 Xcode，工作流里也无
+> macOS 构建任务，需走网页端加任务后在 CI 上实编验证）。
 
 ## 1. 阻塞点（主因）
 
@@ -22,7 +24,7 @@ Button {
 `UIPasteboard` 是 UIKit（iOS）才有的类，macOS target 编译到这一行会报错，
 整个 macOS 版编不过。**不要假装它能编过。**
 
-## 2. 合入方案（等 iOS 上传完成后再做，两处改动，都在 `ContentView.swift`）
+## 2. 合入方案（已合入 2026-12-05，两处改动，都在 `ContentView.swift`）
 
 ### 改动 A：文件顶部加条件导入
 
@@ -73,8 +75,8 @@ xcodebuild -project IPPurity-macOS.xcodeproj -scheme IPPurity-macOS \
 
 ## 附录：同一批共享代码里另外两处 iOS-only（合入时顺手一起修）
 
-合入粘贴板补丁时，这两处不修的话 macOS 依然编不过，也一并写在这里，
-免得到时再卡一轮。同样是**现在不改、等 iOS 上传完成后再统一合入**。
+合入粘贴板补丁时，这两处不修的话 macOS 依然编不过，2026-12-05 已一并合入
+（方案 1 落地：macOS 用单参数版，iOS 保留双参数版）。
 
 ### A. `ContentView.swift` 第 137–138 行：输入框的 iOS 修饰符
 
@@ -124,3 +126,21 @@ if #available(macOS 14.0, *) {
 ```
 
 `onAppear` 里的初始动画不受影响，不用动。
+
+### C. `ContentView.swift`：AI Tab 图标 `brain.head.profile` 在 macOS 13 上没有
+
+`brain.head.profile` 是 SF Symbols 5 的符号（macOS 14+），本工程最低支持
+macOS 13.0，用它在 macOS 13 上会显示为空白图标。2026-12-05 已合入：
+
+```swift
+Label("tab.ai".localized(lang), systemImage:
+    #if os(macOS)
+    "brain"   // SF Symbols 2 就有，macOS 11+ 可用
+    #else
+    "brain.head.profile"
+    #endif
+)
+```
+
+其余符号（`shield.lefthalf.filled`、`network`、`doc.text.magnifyingglass`、
+`arrow.clockwise`、`location.fill` 等）macOS 13 上都有，不用改。
