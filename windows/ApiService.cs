@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -56,9 +55,10 @@ internal sealed class IPApiResponse
 }
 
 /// <summary>
-/// 双接口并行查询（与 IPService.swift 的 IPChecker 对应）。
+/// 三源并行查询（与 IPService.swift 的 IPChecker 对应）。
 /// ipwho.is 用 HTTPS；ip-api.com 免费版只支持 HTTP，HTTPS 会失败，所以必须用 http://。
 /// ip-api.com 免费版限流 45 次/分钟，别连续狂点。
+/// ipinfo.io 是第三源（HTTPS，免 Key 免费档），只用于多源比对，失败不拖垮其他源。
 /// </summary>
 public sealed class ApiService
 {
@@ -75,8 +75,11 @@ public sealed class ApiService
         PropertyNameCaseInsensitive = true
     };
 
+    /// <summary>最近一次查询的三源原始数据（多源比对页用，不进历史记录）。</summary>
+    public SourceBreakdown? LastSourceBreakdown { get; private set; }
+
     /// <summary>
-    /// 查询指定 IP；传 null 或空字符串时查本机 IP（两个接口都不带 IP 参数）。
+    /// 查询指定 IP；传 null 或空字符串时查本机 IP（三个接口都不带 IP 参数）。
     /// </summary>
     public async Task<IPReport> FetchReportAsync(string? ip, CancellationToken ct = default)
     {
@@ -92,14 +95,19 @@ public sealed class ApiService
         var apiUrl = string.IsNullOrEmpty(target)
             ? "http://ip-api.com/json/?fields=" + ApiFields
             : "http://ip-api.com/json/" + Uri.EscapeDataString(target) + "?fields=" + ApiFields;
+        var infoUrl = string.IsNullOrEmpty(target)
+            ? "https://ipinfo.io/json"
+            : "https://ipinfo.io/" + Uri.EscapeDataString(target) + "/json";
 
-        // 两个接口并行查，各自失败不拖垮另一个
+        // 三个接口并行查，各自失败不拖垮其他源
         var whoTask = FetchJsonAsync<IPWhoResponse>(whoUrl, ct);
-        var apiTask = FetchJsonAsync<IPApiResponse>(apiUrl, ct);
-        await Task.WhenAll(whoTask, apiTask).ConfigureAwait(false);
+        var apiTask = FetchApiWithRetryAsync(apiUrl, ct);
+        var infoTask = FetchJsonAsync<IPInfoResponse>(infoUrl, ct);
+        await Task.WhenAll(whoTask, apiTask, infoTask).ConfigureAwait(false);
 
         var who = await whoTask.ConfigureAwait(false);
         var api = await apiTask.ConfigureAwait(false);
+        var info = await infoTask.ConfigureAwait(false);
 
         if (who is null && api is null)
         {
@@ -114,29 +122,87 @@ public sealed class ApiService
             throw new InvalidOperationException("查询失败");
         }
 
+        // 三源原始数据：比对页并排展示，口径不一致时以既定规则（IsDatacenter）取统一结论
+        var infoCoords = info?.Coordinates;
+        LastSourceBreakdown = new SourceBreakdown
+        {
+            Who = new SourceFields
+            {
+                Country = who?.Country ?? "-",
+                Region = who?.Region ?? "-",
+                City = who?.City ?? "-",
+                Asn = who?.Connection?.Asn is int whoAsn ? "AS" + whoAsn : "-",
+                Isp = who?.Connection?.Isp ?? who?.Connection?.Org ?? "-",
+                Latitude = who?.Latitude,
+                Longitude = who?.Longitude
+            },
+            Api = new SourceFields
+            {
+                Country = api?.Country ?? "-",
+                Region = api?.RegionName ?? "-",
+                City = api?.City ?? "-",
+                Asn = api?.As ?? "-",
+                Isp = api?.Isp ?? "-",
+                Latitude = api?.Lat,
+                Longitude = api?.Lon
+            },
+            Info = new SourceFields
+            {
+                Country = info?.Country ?? "-",
+                Region = info?.Region ?? "-",
+                City = info?.City ?? "-",
+                Asn = info?.Org ?? "-",
+                Isp = info?.Org ?? "-",
+                Latitude = infoCoords?.Lat,
+                Longitude = infoCoords?.Lon
+            }
+        };
+
         var asnText = who?.Connection?.Asn is int asn
             ? "AS" + asn
             : api?.As ?? "-";
 
         return new IPReport
         {
-            Ip = who?.Ip ?? api?.Query ?? (string.IsNullOrEmpty(target) ? "未知" : target),
-            Country = who?.Country ?? api?.Country ?? "-",
-            CountryCode = who?.CountryCode ?? api?.CountryCode ?? string.Empty,
-            Region = who?.Region ?? api?.RegionName ?? "-",
-            City = who?.City ?? api?.City ?? "-",
-            Zip = who?.Postal ?? api?.Zip ?? "-",
-            Latitude = who?.Latitude ?? api?.Lat,
-            Longitude = who?.Longitude ?? api?.Lon,
-            Timezone = who?.Timezone?.Id ?? api?.Timezone ?? "-",
-            Isp = who?.Connection?.Isp ?? api?.Isp ?? "-",
-            Org = who?.Connection?.Org ?? api?.Org ?? "-",
+            Ip = who?.Ip ?? api?.Query ?? info?.Ip ?? (string.IsNullOrEmpty(target) ? "未知" : target),
+            Country = who?.Country ?? api?.Country ?? info?.Country ?? "-",
+            CountryCode = who?.CountryCode ?? api?.CountryCode ?? info?.Country ?? string.Empty,
+            Region = who?.Region ?? api?.RegionName ?? info?.Region ?? "-",
+            City = who?.City ?? api?.City ?? info?.City ?? "-",
+            Zip = who?.Postal ?? api?.Zip ?? info?.Postal ?? "-",
+            Latitude = who?.Latitude ?? api?.Lat ?? infoCoords?.Lat,
+            Longitude = who?.Longitude ?? api?.Lon ?? infoCoords?.Lon,
+            Timezone = who?.Timezone?.Id ?? api?.Timezone ?? info?.Timezone ?? "-",
+            Isp = who?.Connection?.Isp ?? api?.Isp ?? info?.Org ?? "-",
+            Org = who?.Connection?.Org ?? api?.Org ?? info?.Org ?? "-",
             Asn = asnText,
             IsProxy = api?.Proxy ?? false,
             IsHosting = api?.Hosting ?? false,
             IsMobile = api?.Mobile ?? false,
             CheckedAt = DateTime.Now
         };
+    }
+
+    /// <summary>
+    /// ip-api.com 偶发超时/失败时重试一次，避免“不知道”被当成“不是”；
+    /// 两次都失败时返回 null，后续按启发式判断，不直接判“不是”。
+    /// </summary>
+    private static async Task<IPApiResponse?> FetchApiWithRetryAsync(string url, CancellationToken ct)
+    {
+        var first = await FetchJsonAsync<IPApiResponse>(url, ct).ConfigureAwait(false);
+        if (first is not null)
+        {
+            return first;
+        }
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(1), ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        return await FetchJsonAsync<IPApiResponse>(url, ct).ConfigureAwait(false);
     }
 
     private static async Task<T?> FetchJsonAsync<T>(string url, CancellationToken ct) where T : class
@@ -157,7 +223,7 @@ public sealed class ApiService
         }
         catch
         {
-            // 单个接口失败时返回 null，由另一个接口补全；两个都失败时上层抛错
+            // 单个接口失败时返回 null，由其他接口补全；都失败时上层抛错
             return null;
         }
     }
