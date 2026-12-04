@@ -1,7 +1,7 @@
 import Foundation
 
 /// 连通性检测器：按地区分组，每平台 3 轮探测，逐轮实时出结果；
-/// 测完自动循环（实时监控），离开页面自动停，回来自动续测。
+/// 测完自动循环（实时监控），随 App 前后台启停（首页 hero 卡也要实时显示）。
 @MainActor
 final class ConnectivityChecker: ObservableObject {
     @Published var platforms: [PlatformProbe] = PlatformCatalog.all
@@ -132,7 +132,7 @@ final class ConnectivityChecker: ObservableObject {
                 preferGET: platforms[idx].prefersGET
             )
             if Task.isCancelled {
-                // 被取消（离开页面）：别写结果，别改状态，上一轮的数字原样留着
+                // 被取消（切后台或重测）：别写结果，别改状态，上一轮的数字原样留着
                 platforms[idx].probingRound = nil
                 return
             }
