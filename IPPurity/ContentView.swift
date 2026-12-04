@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 struct ContentView: View {
     @StateObject private var checker = IPChecker()
@@ -30,7 +33,13 @@ struct ContentView: View {
                 .tag(1)
             AIRiskView(checker: aiRiskChecker, ipChecker: checker, lang: lang)
                 .tabItem {
-                    Label("tab.ai".localized(lang), systemImage: "brain.head.profile")
+                    Label("tab.ai".localized(lang), systemImage:
+                        #if os(macOS)
+                        "brain"
+                        #else
+                        "brain.head.profile"
+                        #endif
+                    )
                 }
                 .tag(2)
             DeepQueryView(checker: deepQueryChecker, ipChecker: checker, lang: lang)
@@ -191,8 +200,10 @@ struct ContentView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(isEditing ? Color(red: 0.45, green: 0.85, blue: 0.8) : .white.opacity(0.5))
                 TextField("search.placeholder".localized(lang), text: $inputIP, onEditingChanged: { isEditing = $0 })
+                    #if os(iOS)
                     .keyboardType(.numbersAndPunctuation)
                     .autocapitalization(.none)
+                    #endif
                     .disableAutocorrection(true)
                     .foregroundColor(.white)
                     .onSubmit { Task { await checker.check(ip: inputIP) } }
@@ -261,7 +272,12 @@ struct ContentView: View {
                         .foregroundColor(.white)
                     Spacer()
                     Button {
+                        #if os(macOS)
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(report.ip, forType: .string)
+                        #else
                         UIPasteboard.general.string = report.ip
+                        #endif
                         copied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                     } label: {
