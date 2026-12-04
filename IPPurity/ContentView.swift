@@ -41,7 +41,8 @@ struct ContentView: View {
             connectivityChecker.startLive()
             checker.startLiveIP()
             if checker.report == nil {
-                await checker.checkMyIP()
+                // 刚打开时的自动检测：失败永不弹阻塞弹窗，只留内联“正在检测…”状态
+                await checker.checkMyIP(showAlert: false)
             }
         }
         #if os(iOS)
@@ -761,7 +762,9 @@ struct ContentView: View {
             Image(systemName: "shield.checkerboard")
                 .font(.system(size: 44))
                 .foregroundColor(palette.textFaint)
-            Text("empty".localized(lang))
+            // 自动检测失败时只显示内联“正在检测…”状态，不弹阻塞弹窗；
+            // 有上次结果时这里不显示（直接走 resultView），结果会被保留
+            Text(checker.autoStatusMessage ?? "empty".localized(lang))
                 .font(.subheadline)
                 .foregroundColor(palette.textMuted)
                 .multilineTextAlignment(.center)
