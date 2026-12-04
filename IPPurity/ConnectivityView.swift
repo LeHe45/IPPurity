@@ -167,7 +167,9 @@ struct ConnectivityView: View {
                     } else if target.status.isDone {
                         Text(target.status == .failed
                             ? "connect.failed".localized(lang)
-                            : "connect.timeout".localized(lang))
+                            : target.status == .restricted
+                                ? "connect.restricted".localized(lang)
+                                : "connect.timeout".localized(lang))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(palette.textTertiary)
                     } else if target.status != .testing {
