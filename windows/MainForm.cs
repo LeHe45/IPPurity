@@ -44,16 +44,22 @@ internal sealed class GradientButton : Button
 /// <summary>
 /// 主界面 v2.0：顶部搜索卡 + TabControl 四个 Tab（检测 / 连通 / AI 风险 / 深度）。
 /// 界面全部用代码搭建，不依赖设计器 .resx。
-/// 深色主题：窗口背景 #05070F、卡片 #121829、青→蓝渐变按钮。
-/// 检测页主显示改成三个概率 + 一句话结论 + 适用场景四项；旧版 100 分评分圆环只作小尺寸 legacy 展示。
+/// 主题三档（深色 / 浅色 / 跟随系统，默认深色参考图样式，见 ThemeSettings.cs）；
+/// 检测页有 Hero 大卡（地区 + 可达 X/44 大数字 + 实时/完成徽标，点一下进连通页）、
+/// 三个概率条、IP 信息三列、风险检测两格在 AI 风险页；
+/// 进界面自动开始实时测（本机 IP 每 60 秒静默刷新 + 连通 44 站自动循环），
+/// 自动检测失败不弹框、只写内联状态；全球延迟每站 3 轮 GET Range 取最快、超时 6 秒。
+/// 检测页主显示是三个概率 + 一句话结论 + 适用场景四项；旧版 100 分评分圆环只作小尺寸 legacy 展示。
 /// </summary>
 public sealed class MainForm : Form
 {
-    // 配色（与 iOS / 网页版一致）
-    private static readonly Color BgColor = Color.FromArgb(0x05, 0x07, 0x0F);
-    private static readonly Color CardColor = Color.FromArgb(0x12, 0x18, 0x29);
-    private static readonly Color CardBorder = Color.FromArgb(40, 255, 255, 255);
-    private static readonly Color DimText = Color.FromArgb(140, 255, 255, 255);
+    // 配色（与 iOS / 网页版一致）：走当前调色板，主题切换时所有引用自动跟随。
+    // 深色 = 参考图样式（默认）；浅色见 ThemeSettings.cs；跟随系统读 Windows 注册表。
+    private static ThemePalette Palette = ThemePalette.Dark;
+    private static Color BgColor => Palette.Background;
+    private static Color CardColor => Palette.Card;
+    private static Color CardBorder => Palette.CardBorder;
+    private static Color DimText => Palette.DimText;
     private static readonly Color AlertColor = Color.FromArgb(0xFF, 0x9A, 0x3D);
     private static readonly Color OkColor = Color.FromArgb(0x33, 0xD9, 0x8C);
     private static readonly Color WarnColor = Color.FromArgb(0xFF, 0xBF, 0x40);
@@ -71,6 +77,21 @@ public sealed class MainForm : Form
     private CancellationTokenSource? _connCts;
     private CancellationTokenSource? _aiCts;
     private CancellationTokenSource? _deepCts;
+    private bool _checking;
+    private int _connRound;
+    private bool _connLoopOn;
+    private readonly System.Windows.Forms.Timer _liveTimer = new() { Interval = 60000 };
+
+    // 主题（深色 / 浅色 / 跟随系统，默认深色，存 %APPDATA%/IPPurity/settings.json）
+    private AppTheme _theme = AppTheme.Dark;
+    private readonly ComboBox _cmbTheme = new();
+
+    // Hero 大卡（与 iOS 首页 hero 对应）：地区 + 可达大数字 + 实时/完成徽标
+    private TabControl _tabs = null!;
+    private readonly Panel _pnlHero = new();
+    private readonly Label _lblHeroLocation = new();
+    private readonly Label _lblHeroBig = new();
+    private readonly Label _lblHeroBadge = new();
 
     // 顶部搜索区
     private readonly TextBox _txtIp = new();
@@ -100,7 +121,7 @@ public sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer _copyTimer = new() { Interval = 1500 };
 
     // 连通页
-    private readonly GradientButton _btnRunConn = new() { Text = "开始检测" };
+    private readonly GradientButton _btnRunConn = new() { Text = "开始持续监测" };
     private readonly GradientButton _btnRunLatency = new() { Text = "测全球延迟" };
     private readonly Label _lblConnSummary = new();
     private readonly Dictionary<ProbeRegion, Label> _lblGroupStats = new();
@@ -148,8 +169,10 @@ public sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(640, 940);
         MinimumSize = new Size(600, 600);
+        _theme = ThemeSettings.Load();
+        Palette = ThemeSettings.EffectivePalette(_theme);
         BackColor = BgColor;
-        ForeColor = Color.White;
+        ForeColor = Palette.Text;
         Font = new Font("Microsoft YaHei", 10);
 
         _connectivity.Changed += () => SafeInvoke(RefreshConnectivity);
@@ -166,13 +189,32 @@ public sealed class MainForm : Form
             _btnCopy.Text = "复制";
             _copyTimer.Stop();
         };
+        // 本机 IP 每 60 秒静默刷新；输了指定 IP 就持续测它（与 iOS startLiveIP 一致）。
+        // 失败保留上次结果、不弹错，下次循环再重试。
+        _liveTimer.Tick += async (_, _) =>
+        {
+            if (_checking)
+            {
+                return;
+            }
+            await CheckAsync(_current?.Ip, silent: true).ConfigureAwait(true);
+        };
         FormClosing += (_, _) =>
         {
+            _connLoopOn = false;
+            _liveTimer.Stop();
             _connCts?.Cancel();
             _aiCts?.Cancel();
             _deepCts?.Cancel();
         };
-        Load += async (_, _) => await CheckAsync(null);
+        Load += async (_, _) =>
+        {
+            // 进界面就自动开始实时测（与 iOS 一致）：本机 IP 自动检测（静默，失败不弹窗）
+            // + 连通 44 站自动循环，hero 的 X/44 从打开起就是实时数字
+            await CheckAsync(null, silent: true).ConfigureAwait(true);
+            _liveTimer.Start();
+            await RunConnectivityLoopAsync().ConfigureAwait(true);
+        };
     }
 
     /// <summary>服务在后台线程触发 Changed 时，把刷新 Marshal 到 UI 线程。</summary>
@@ -210,7 +252,7 @@ public sealed class MainForm : Form
         {
             Text = "IP 纯度",
             Font = new Font("Microsoft YaHei", 26, FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = Palette.Text,
             AutoSize = true,
             Location = new Point(24, 10)
         };
@@ -225,6 +267,31 @@ public sealed class MainForm : Form
         };
         top.Controls.Add(sub);
 
+        // 主题切换：深色 / 浅色 / 跟随系统（默认深色，选了存本地、下次打开沿用）
+        _cmbTheme.DropDownStyle = ComboBoxStyle.DropDownList;
+        _cmbTheme.Font = new Font("Microsoft YaHei", 10);
+        _cmbTheme.Items.AddRange(new object[] { "深色", "浅色", "跟随系统" });
+        _cmbTheme.SelectedIndex = _theme switch
+        {
+            AppTheme.Light => 1,
+            AppTheme.System => 2,
+            _ => 0
+        };
+        _cmbTheme.SetBounds(470, 12, 140, 28);
+        _cmbTheme.SelectedIndexChanged += (_, _) =>
+        {
+            _theme = _cmbTheme.SelectedIndex switch
+            {
+                1 => AppTheme.Light,
+                2 => AppTheme.System,
+                _ => AppTheme.Dark
+            };
+            ThemeSettings.Save(_theme);
+            Palette = ThemeSettings.EffectivePalette(_theme);
+            ThemeApplier.Apply(this, Palette);
+        };
+        top.Controls.Add(_cmbTheme);
+
         var searchCard = new Panel
         {
             Size = new Size(592, 118),
@@ -234,8 +301,8 @@ public sealed class MainForm : Form
         top.Controls.Add(searchCard);
         _txtIp.PlaceholderText = "输入 IP 地址，例如 8.8.8.8";
         _txtIp.Font = new Font("Microsoft YaHei", 12);
-        _txtIp.BackColor = Color.FromArgb(0x1C, 0x24, 0x3A);
-        _txtIp.ForeColor = Color.White;
+        _txtIp.BackColor = Palette.Surface;
+        _txtIp.ForeColor = Palette.Text;
         _txtIp.BorderStyle = BorderStyle.FixedSingle;
         _txtIp.SetBounds(14, 14, 564, 34);
         _txtIp.KeyDown += async (_, e) =>
@@ -255,8 +322,8 @@ public sealed class MainForm : Form
         _btnMyIp.SetBounds(304, 60, 274, 44);
         _btnMyIp.FlatStyle = FlatStyle.Flat;
         _btnMyIp.FlatAppearance.BorderColor = CardBorder;
-        _btnMyIp.BackColor = Color.FromArgb(0x1E, 0x26, 0x3D);
-        _btnMyIp.ForeColor = Color.White;
+        _btnMyIp.BackColor = Palette.ButtonBackground;
+        _btnMyIp.ForeColor = Palette.Text;
         _btnMyIp.Font = new Font("Microsoft YaHei", 11, FontStyle.Bold);
         _btnMyIp.Cursor = Cursors.Hand;
         _btnMyIp.Click += async (_, _) => await CheckAsync(null);
@@ -268,12 +335,13 @@ public sealed class MainForm : Form
         top.Controls.Add(_lblStatus);
 
         // ---- TabControl（Dock Fill）----
-        var tabs = new TabControl
+        _tabs = new TabControl
         {
             Dock = DockStyle.Fill,
             Font = new Font("Microsoft YaHei", 10),
             BackColor = BgColor
         };
+        var tabs = _tabs;
         Controls.Add(tabs);
         Controls.Add(top);
 
@@ -311,7 +379,7 @@ public sealed class MainForm : Form
         {
             Text = text,
             Font = new Font("Microsoft YaHei", 12, FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = Palette.Text,
             AutoSize = true,
             Margin = new Padding(3, 12, 3, 6)
         };
@@ -348,7 +416,7 @@ public sealed class MainForm : Form
         var v = new Label
         {
             Font = new Font("Microsoft YaHei", 10, FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = Palette.Text,
             AutoSize = false,
             Location = new Point(190, 5),
             Size = new Size(358, 20)
@@ -365,7 +433,7 @@ public sealed class MainForm : Form
             Text = text,
             Font = new Font("Microsoft YaHei", 9),
             ForeColor = DimText,
-            BackColor = Color.FromArgb(0x1A, 0x20, 0x33),
+            BackColor = Palette.TileBackground,
             AutoSize = false,
             Size = new Size(180, 30),
             TextAlign = ContentAlignment.MiddleLeft,
@@ -393,6 +461,43 @@ public sealed class MainForm : Form
         _pnlEmpty.Controls.Add(emptyLabel);
         flow.Controls.Add(_pnlEmpty);
 
+        // Hero 大卡（与 iOS 首页 hero 对应）：地区 + 地球 + 可达大数字 + 实时/完成徽标
+        // 点一下进连通页；没开始测时显示“—/44 · 未开始”
+        _pnlHero.Size = new Size(ContentWidth, 110);
+        _pnlHero.BackColor = CardColor;
+        _pnlHero.Cursor = Cursors.Hand;
+        _lblHeroLocation.AutoSize = true;
+        _lblHeroLocation.Font = new Font("Microsoft YaHei", 11, FontStyle.Bold);
+        _lblHeroLocation.ForeColor = DimText;
+        _lblHeroLocation.Location = new Point(76, 12);
+        _pnlHero.Controls.Add(_lblHeroLocation);
+        _lblHeroBig.AutoSize = true;
+        _lblHeroBig.Font = new Font("Consolas", 26, FontStyle.Bold);
+        _lblHeroBig.ForeColor = Palette.Text;
+        _lblHeroBig.Location = new Point(76, 38);
+        _lblHeroBig.Text = "—/44 可达";
+        _pnlHero.Controls.Add(_lblHeroBig);
+        _lblHeroBadge.AutoSize = true;
+        _lblHeroBadge.Font = new Font("Microsoft YaHei", 10, FontStyle.Bold);
+        _lblHeroBadge.ForeColor = OkColor;
+        _lblHeroBadge.Location = new Point(420, 44);
+        _lblHeroBadge.Text = "未开始";
+        _pnlHero.Controls.Add(_lblHeroBadge);
+        var heroEarth = new Label
+        {
+            Text = "🌍",
+            Font = new Font("Segoe UI Emoji", 28),
+            AutoSize = true,
+            Location = new Point(14, 28)
+        };
+        _pnlHero.Controls.Add(heroEarth);
+        _pnlHero.Click += (_, _) => _tabs.SelectedIndex = 1;
+        foreach (Control c in _pnlHero.Controls)
+        {
+            c.Click += (_, _) => _tabs.SelectedIndex = 1;
+        }
+        flow.Controls.Add(_pnlHero);
+
         // 当前 IP
         _pnlResult.Size = new Size(ContentWidth, 70);
         _pnlResult.BackColor = CardColor;
@@ -407,15 +512,15 @@ public sealed class MainForm : Form
         };
         _pnlResult.Controls.Add(lblCurrent);
         _lblIp.Font = new Font("Consolas", 18, FontStyle.Bold);
-        _lblIp.ForeColor = Color.White;
+        _lblIp.ForeColor = Palette.Text;
         _lblIp.AutoSize = true;
         _lblIp.Location = new Point(14, 30);
         _pnlResult.Controls.Add(_lblIp);
         _btnCopy.SetBounds(466, 20, 80, 32);
         _btnCopy.FlatStyle = FlatStyle.Flat;
         _btnCopy.FlatAppearance.BorderColor = CardBorder;
-        _btnCopy.BackColor = Color.FromArgb(0x1E, 0x26, 0x3D);
-        _btnCopy.ForeColor = Color.White;
+        _btnCopy.BackColor = Palette.ButtonBackground;
+        _btnCopy.ForeColor = Palette.Text;
         _btnCopy.Cursor = Cursors.Hand;
         _btnCopy.Click += (_, _) => CopyCurrentIp();
         _pnlResult.Controls.Add(_btnCopy);
@@ -429,7 +534,7 @@ public sealed class MainForm : Form
         {
             Text = "概率（估算值，不是实测统计）",
             Font = new Font("Microsoft YaHei", 11, FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = Palette.Text,
             AutoSize = true,
             Location = new Point(14, 10)
         };
@@ -441,14 +546,14 @@ public sealed class MainForm : Form
             var name = new Label
             {
                 Text = probNames[i],
-                ForeColor = Color.White,
+                ForeColor = Palette.Text,
                 AutoSize = true,
                 Location = new Point(14, y)
             };
             _pnlProbs.Controls.Add(name);
             var barBg = new Panel
             {
-                BackColor = Color.FromArgb(0x1C, 0x24, 0x3A),
+                BackColor = Palette.Surface,
                 Location = new Point(70, y + 3),
                 Size = new Size(400, 16)
             };
@@ -465,7 +570,7 @@ public sealed class MainForm : Form
             {
                 Text = "-",
                 Font = new Font("Microsoft YaHei", 10, FontStyle.Bold),
-                ForeColor = Color.White,
+                ForeColor = Palette.Text,
                 AutoSize = true,
                 Location = new Point(482, y)
             };
@@ -476,7 +581,7 @@ public sealed class MainForm : Form
 
         // 一句话结论 + 等级
         _lblVerdict.Font = new Font("Microsoft YaHei", 12, FontStyle.Bold);
-        _lblVerdict.ForeColor = Color.White;
+        _lblVerdict.ForeColor = Palette.Text;
         _lblVerdict.AutoSize = true;
         _lblVerdict.Visible = false;
         _lblVerdict.Margin = new Padding(3, 2, 3, 2);
@@ -493,7 +598,7 @@ public sealed class MainForm : Form
         _pnlAdvice.BackColor = CardColor;
         _pnlAdvice.Visible = false;
         _lblAdvice.SetBounds(14, 10, 532, 44);
-        _lblAdvice.ForeColor = Color.White;
+        _lblAdvice.ForeColor = Palette.Text;
         _lblAdvice.AutoSize = false;
         _pnlAdvice.Controls.Add(_lblAdvice);
         flow.Controls.Add(_pnlAdvice);
@@ -522,15 +627,16 @@ public sealed class MainForm : Form
         _pnlLegacy.Controls.Add(legacyCap);
         flow.Controls.Add(_pnlLegacy);
 
-        // 详情卡片：2 列 × 4 行
-        _tiles.ColumnCount = 2;
-        _tiles.RowCount = 4;
-        _tiles.Size = new Size(ContentWidth, 340);
-        _tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        _tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        for (var i = 0; i < 4; i++)
+        // 详情卡片：3 列 × 3 行（与 iOS 首页 IP 信息三列对应）
+        _tiles.ColumnCount = 3;
+        _tiles.RowCount = 3;
+        _tiles.Size = new Size(ContentWidth, 300);
+        _tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+        _tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+        _tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34f));
+        for (var i = 0; i < 3; i++)
         {
-            _tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 25));
+            _tiles.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
         }
         _tiles.Visible = false;
         flow.Controls.Add(_tiles);
@@ -550,7 +656,7 @@ public sealed class MainForm : Form
         {
             Text = "检测历史",
             Font = new Font("Microsoft YaHei", 12, FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = Palette.Text,
             AutoSize = true,
             Location = new Point(14, 12)
         };
@@ -619,7 +725,7 @@ public sealed class MainForm : Form
             {
                 Text = $"{region.DisplayName()}  0/0 可达",
                 Font = new Font("Microsoft YaHei", 12, FontStyle.Bold),
-                ForeColor = Color.White,
+                ForeColor = Palette.Text,
                 AutoSize = true,
                 Margin = new Padding(3, 12, 3, 6)
             };
@@ -641,8 +747,8 @@ public sealed class MainForm : Form
             flow.Controls.Add(chips);
         }
 
-        // 全球延迟
-        flow.Controls.Add(SectionTitle("全球延迟（本机到各区域代表站点，1 轮）"));
+        // 全球延迟（HTTP 请求耗时，含 DNS 与建连；每站 3 轮 GET Range 取最快）
+        flow.Controls.Add(SectionTitle("全球延迟 · HTTP 请求耗时（含 DNS 与建连），每站 3 轮取最快"));
         var latencyFlow = new FlowLayoutPanel
         {
             Size = new Size(ContentWidth, 200),
@@ -717,7 +823,7 @@ public sealed class MainForm : Form
         {
             Text = "评估分：-",
             Font = new Font("Microsoft YaHei", 11, FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = Palette.Text,
             AutoSize = true,
             Location = new Point(14, y)
         };
@@ -811,7 +917,7 @@ public sealed class MainForm : Form
                 {
                     Text = "-",
                     Font = new Font("Microsoft YaHei", 9),
-                    ForeColor = Color.White,
+                    ForeColor = Palette.Text,
                     AutoSize = false,
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleLeft,
@@ -907,17 +1013,31 @@ public sealed class MainForm : Form
     }
 
     // MARK: - 查询（async/await，不卡界面）
-    private async Task CheckAsync(string? ip)
+    // silent=true 是自动检测 / 60 秒静默刷新：不弹 MessageBox、不闪加载态，
+    // 失败只在状态栏写一行内联提示、保留上次结果（与 iOS“自动检测永不弹阻塞弹窗”一致）；
+    // 手动点查仍弹框报错。
+    private async Task CheckAsync(string? ip, bool silent = false)
     {
+        if (_checking)
+        {
+            return;
+        }
         var target = (ip ?? string.Empty).Trim();
         if (target.Length > 0 && !ApiService.IsValidIP(target))
         {
-            MessageBox.Show("IP 地址格式不正确", "查询失败",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!silent)
+            {
+                MessageBox.Show("IP 地址格式不正确", "查询失败",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             return;
         }
 
-        SetLoading(true);
+        _checking = true;
+        if (!silent)
+        {
+            SetLoading(true);
+        }
         try
         {
             // 查本机 IP 时三个接口都不带 IP 参数（传 null）
@@ -930,15 +1050,28 @@ public sealed class MainForm : Form
             _deep.BuildTraffic(report);
             Render(report);
             RefreshHistory();
+            _lblStatus.Text = string.Empty;
         }
         catch (Exception ex)
         {
-            MessageBox.Show("查询失败：" + ex.Message, "查询失败",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (silent)
+            {
+                // 自动检测失败：不弹窗、不清上次结果，只写内联状态，下次 60 秒循环再重试
+                _lblStatus.Text = "自动检测失败，正在重试…（" + ex.Message + "）";
+            }
+            else
+            {
+                MessageBox.Show("查询失败：" + ex.Message, "查询失败",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
         finally
         {
-            SetLoading(false);
+            _checking = false;
+            if (!silent)
+            {
+                SetLoading(false);
+            }
         }
     }
 
@@ -966,6 +1099,7 @@ public sealed class MainForm : Form
         _lblMeta.Visible = true;
 
         _lblIp.Text = report.Ip;
+        _lblHeroLocation.Text = string.IsNullOrEmpty(report.LocationText) ? "—" : report.LocationText;
 
         // 三个概率条
         var probs = new[] { report.PurityProbability, report.HostingProbability, report.ProxyProbability };
@@ -991,7 +1125,7 @@ public sealed class MainForm : Form
         {
             Text = "适用场景",
             Font = new Font("Microsoft YaHei", 11, FontStyle.Bold),
-            ForeColor = Color.White,
+            ForeColor = Palette.Text,
             AutoSize = true,
             Location = new Point(14, 10)
         };
@@ -1002,7 +1136,7 @@ public sealed class MainForm : Form
             var name = new Label
             {
                 Text = s.Name,
-                ForeColor = Color.White,
+                ForeColor = Palette.Text,
                 AutoSize = true,
                 Location = new Point(14, y)
             };
@@ -1048,7 +1182,7 @@ public sealed class MainForm : Form
         };
         for (var i = 0; i < tiles.Length; i++)
         {
-            _tiles.Controls.Add(CreateTile(tiles[i].Title, tiles[i].Value, tiles[i].Alert), i % 2, i / 2);
+            _tiles.Controls.Add(CreateTile(tiles[i].Title, tiles[i].Value, tiles[i].Alert), i % 3, i / 3);
         }
 
         _lblMeta.Text = $"检测时间：{report.CheckedAt:yyyy-MM-dd HH:mm}  ·  数据：ipwho.is + ip-api.com + ipinfo.io";
@@ -1058,7 +1192,7 @@ public sealed class MainForm : Form
     {
         var panel = new Panel
         {
-            BackColor = alert ? Color.FromArgb(0x2A, 0x1E, 0x12) : Color.FromArgb(0x1A, 0x20, 0x33),
+            BackColor = alert ? Palette.TileAlertBackground : Palette.TileBackground,
             Dock = DockStyle.Fill,
             Margin = new Padding(4)
         };
@@ -1075,34 +1209,75 @@ public sealed class MainForm : Form
         {
             Text = value,
             Font = new Font("Microsoft YaHei", 11, FontStyle.Bold),
-            ForeColor = alert ? AlertColor : Color.White,
+            ForeColor = alert ? AlertColor : Palette.Text,
             AutoSize = false
         };
-        valueLabel.SetBounds(12, 34, 240, 40);
+        valueLabel.SetBounds(12, 34, 150, 40);
         panel.Controls.Add(valueLabel);
         return panel;
     }
 
     // MARK: - 连通 / AI / 深度检测
-    private async Task RunConnectivityAsync()
+    // 持续监测：点一次开始，测完一轮（44 站 + 全球延迟）自动循环接着测，数字持续更新；
+    // 再点一次停下。进界面时自动开始（Load 里调 RunConnectivityLoopAsync）。
+    private async Task RunConnectivityLoopAsync()
     {
-        _connCts?.Cancel();
-        _connCts = new CancellationTokenSource();
-        _btnRunConn.Enabled = false;
-        _btnRunLatency.Enabled = false;
+        if (_connLoopOn)
+        {
+            return;
+        }
+        _connLoopOn = true;
+        _btnRunConn.Text = "停止监测";
         try
         {
-            await _connectivity.RunAllAsync(_connCts.Token).ConfigureAwait(true);
-        }
-        catch (OperationCanceledException)
-        {
-            // 取消不报错
+            while (_connLoopOn)
+            {
+                _connCts?.Cancel();
+                _connCts = new CancellationTokenSource();
+                _connRound++;
+                RefreshConnectivity();
+                try
+                {
+                    await _connectivity.RunAllAsync(_connCts.Token).ConfigureAwait(true);
+                    await _connectivity.RunLatencyAsync(_connCts.Token).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException)
+                {
+                    // 取消不报错
+                }
+                RefreshConnectivity();
+                if (!_connLoopOn)
+                {
+                    break;
+                }
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2), _connCts.Token).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+            }
         }
         finally
         {
-            _btnRunConn.Enabled = true;
-            _btnRunLatency.Enabled = true;
+            _connLoopOn = false;
+            _btnRunConn.Text = "开始持续监测";
+            RefreshConnectivity();
         }
+    }
+
+    private async Task RunConnectivityAsync()
+    {
+        if (_connLoopOn)
+        {
+            // 正在循环监测：点按钮停下
+            _connLoopOn = false;
+            _connCts?.Cancel();
+            return;
+        }
+        await RunConnectivityLoopAsync().ConfigureAwait(true);
     }
 
     private async Task RunLatencyAsync()
@@ -1191,7 +1366,7 @@ public sealed class MainForm : Form
                 ProbeStatus.Ok => OkColor,
                 ProbeStatus.Restricted => WarnColor,
                 ProbeStatus.Timeout or ProbeStatus.Failed => BadColor,
-                ProbeStatus.Testing => Color.White,
+                ProbeStatus.Testing => Palette.Text,
                 _ => DimText
             };
         }
@@ -1210,6 +1385,30 @@ public sealed class MainForm : Form
                     : $"{t.Name}（{t.Region}） {t.Status.DisplayName()}"
             };
             chip.ForeColor = t.LatencyMs.HasValue ? LatencyGrade.ColorFor(t.LatencyMs.Value) : DimText;
+        }
+        RefreshHero();
+    }
+
+    /// <summary>Hero 大卡：可达大数字 + 实时/完成徽标（与 iOS 首页 hero 一致）。</summary>
+    private void RefreshHero()
+    {
+        var total = _connectivity.TotalCount;
+        var reachable = _connectivity.TotalReachable;
+        _lblHeroBig.Text = _connectivity.Started ? $"{reachable}/{total} 可达" : "—/44 可达";
+        if (_connLoopOn && _connectivity.IsRunning)
+        {
+            _lblHeroBadge.Text = $"实时检测中 · 第 {_connRound} 轮";
+            _lblHeroBadge.ForeColor = WarnColor;
+        }
+        else if (_connectivity.Started)
+        {
+            _lblHeroBadge.Text = "✓ 测试完成";
+            _lblHeroBadge.ForeColor = OkColor;
+        }
+        else
+        {
+            _lblHeroBadge.Text = "未开始";
+            _lblHeroBadge.ForeColor = DimText;
         }
     }
 
@@ -1245,7 +1444,7 @@ public sealed class MainForm : Form
                 ProbeStatus.Ok => e.Challenged ? WarnColor : OkColor,
                 ProbeStatus.Restricted => WarnColor,
                 ProbeStatus.Timeout or ProbeStatus.Failed => BadColor,
-                ProbeStatus.Testing => Color.White,
+                ProbeStatus.Testing => Palette.Text,
                 _ => DimText
             };
         }
@@ -1272,7 +1471,7 @@ public sealed class MainForm : Form
             for (var c = 0; c < 3; c++)
             {
                 _cmpLabels[r, c].Text = values[c];
-                _cmpLabels[r, c].ForeColor = row.Match ? Color.White : WarnColor;
+                _cmpLabels[r, c].ForeColor = row.Match ? Palette.Text : WarnColor;
             }
         }
 
@@ -1280,14 +1479,14 @@ public sealed class MainForm : Form
         if (_deep.Traffic.HasValue)
         {
             _lblTraffic.Text = _deep.Traffic.Value.DisplayName() + "（启发式判断，仅供参考）";
-            _lblTraffic.ForeColor = Color.White;
+            _lblTraffic.ForeColor = Palette.Text;
         }
 
         // VPN / 代理
         _lblVpn.Text = "VPN 隧道接口：" + (_deep.VpnActive ? "检测到（网卡名含 VPN/TAP/WireGuard 等）" : "未检测到");
-        _lblVpn.ForeColor = _deep.VpnActive ? WarnColor : Color.White;
+        _lblVpn.ForeColor = _deep.VpnActive ? WarnColor : Palette.Text;
         _lblProxy.Text = "系统代理：" + (_deep.ProxyOn ? "已配置" : "未配置");
-        _lblProxy.ForeColor = _deep.ProxyOn ? WarnColor : Color.White;
+        _lblProxy.ForeColor = _deep.ProxyOn ? WarnColor : Palette.Text;
 
         // 端口
         foreach (var p in _deep.Ports)
@@ -1308,7 +1507,7 @@ public sealed class MainForm : Form
             {
                 ProbeStatus.Ok => OkColor,
                 ProbeStatus.Timeout or ProbeStatus.Failed => BadColor,
-                ProbeStatus.Testing => Color.White,
+                ProbeStatus.Testing => Palette.Text,
                 _ => DimText
             };
         }
@@ -1436,7 +1635,7 @@ public sealed class MainForm : Form
             {
                 Text = $"{ip}    {item.Level.DisplayName()}    纯度 {item.PurityProbability}%  ›",
                 Font = new Font("Consolas", 10),
-                ForeColor = Color.White,
+                ForeColor = Palette.Text,
                 BackColor = Color.Transparent,
                 FlatStyle = FlatStyle.Flat,
                 TextAlign = ContentAlignment.MiddleLeft,
