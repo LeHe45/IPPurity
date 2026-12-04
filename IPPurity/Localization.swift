@@ -63,6 +63,25 @@ private let strings: [String: [AppLanguage: String]] = [
     "tab.ai": [.zh: "AI 风险", .en: "AI Risk"],
     "tab.deep": [.zh: "深度", .en: "Deep"],
 
+    // MARK: 首页新版（参考图样式）
+    "app.tagline": [.zh: "检测您的IP纯度，了解真实网络环境", .en: "Check your IP purity and see your real network"],
+    "purity.title": [.zh: "纯度概览", .en: "Purity overview"],
+    "ipinfo.title": [.zh: "IP 信息", .en: "IP info"],
+    "risk.title": [.zh: "风险检测", .en: "Risk check"],
+    "risk.network": [.zh: "网络风险", .en: "Network risk"],
+    "risk.safe": [.zh: "安全", .en: "Safe"],
+    "risk.general": [.zh: "一般", .en: "Moderate"],
+    "risk.risky": [.zh: "有风险", .en: "At risk"],
+    "risk.iptype": [.zh: "当前 IP 属性", .en: "Current IP attributes"],
+
+    // MARK: 主题设置（默认 = 参考图那套深色毛玻璃样式）
+    "theme.title": [.zh: "主题设置", .en: "Theme"],
+    "theme.dark": [.zh: "深色", .en: "Dark"],
+    "theme.darkNote": [.zh: "默认 · 参考图样式", .en: "Default · Reference style"],
+    "theme.light": [.zh: "浅色", .en: "Light"],
+    "theme.system": [.zh: "跟随系统", .en: "System"],
+    "theme.done": [.zh: "完成", .en: "Done"],
+
     // MARK: 地区
     "region.china": [.zh: "中国", .en: "China"],
     "region.japan": [.zh: "日本", .en: "Japan"],
