@@ -9,6 +9,8 @@ struct ContentView: View {
     @StateObject private var connectivityChecker = ConnectivityChecker()
     @StateObject private var aiRiskChecker = AIRiskChecker()
     @StateObject private var deepQueryChecker = DeepQueryChecker()
+    @EnvironmentObject private var themeManager: ThemeManager
+    @Environment(\.colorScheme) private var effectiveScheme
     @State private var selectedTab = 0
     @State private var inputIP = ""
     @State private var copied = false
@@ -16,10 +18,52 @@ struct ContentView: View {
     @State private var drift = false
     @State private var pulsing = false
     @State private var showAllHistory = false
+    @State private var showThemeSettings = false
+    @State private var showProbInfo = false
 
     private var lang: AppLanguage { langManager.language }
+    private var palette: ThemePalette { themeManager.palette(for: effectiveScheme) }
 
     var body: some View {
+        ZStack(alignment: .bottom) {
+            tabView
+            #if os(iOS)
+            glassTabBar
+            #endif
+        }
+        .environment(\.themePalette, palette)
+        .task {
+            if checker.report == nil {
+                await checker.checkMyIP()
+            }
+            // 实时连通循环随 App 启动：首页 hero 卡要一直显示最新 43/44，
+            // 切到连通页也不停；切后台才停，回来自动续测
+            connectivityChecker.startLive()
+        }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            connectivityChecker.stopLive()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            connectivityChecker.startLive()
+        }
+        #endif
+        .sheet(isPresented: $showThemeSettings) {
+            ThemeSettingsView(lang: lang)
+        }
+        .alert(Text("alert.failed".localized(lang)), isPresented: Binding(
+            get: { checker.errorMessage != nil },
+            set: { if !$0 { checker.errorMessage = nil } }
+        )) {
+            Button(role: .cancel) { checker.errorMessage = nil } label: {
+                Text("alert.ok".localized(lang))
+            }
+        } message: {
+            Text(checker.errorMessage ?? "")
+        }
+    }
+
+    private var tabView: some View {
         TabView(selection: $selectedTab) {
             homeView
                 .tabItem {
@@ -49,24 +93,69 @@ struct ContentView: View {
                 .tag(3)
         }
         .tint(Color(red: 0.30, green: 0.80, blue: 0.85))
-        .task {
-            if checker.report == nil {
-                await checker.checkMyIP()
-            }
-        }
-        .alert(Text("alert.failed".localized(lang)), isPresented: Binding(
-            get: { checker.errorMessage != nil },
-            set: { if !$0 { checker.errorMessage = nil } }
-        )) {
-            Button(role: .cancel) { checker.errorMessage = nil } label: {
-                Text("alert.ok".localized(lang))
-            }
-        } message: {
-            Text(checker.errorMessage ?? "")
-        }
+        #if os(iOS)
+        .toolbar(.hidden, for: .tabBar)
+        .padding(.bottom, 96)
+        #endif
     }
 
-    // MARK: - 首页（v1.1 原样保留）
+    // MARK: - 底部毛玻璃标签栏（参考图样式，iOS；macOS 用系统标签栏）
+    #if os(iOS)
+    private var tabItems: [(icon: String, titleKey: String)] {
+        [
+            ("shield.lefthalf.filled", "tab.home"),
+            ("network", "tab.connect"),
+            ("brain.head.profile", "tab.ai"),
+            ("slider.horizontal.3", "tab.deep"),
+        ]
+    }
+
+    private var glassTabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(tabItems.enumerated()), id: \.offset) { index, item in
+                Button { selectedTab = index } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: item.icon)
+                            .font(.system(size: 21, weight: selectedTab == index ? .semibold : .regular))
+                        Text(item.titleKey.localized(lang))
+                            .font(.system(size: 11, weight: selectedTab == index ? .bold : .medium))
+                    }
+                    .foregroundColor(selectedTab == index ? palette.accent : palette.textTertiary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 2)
+                    .overlay(alignment: .bottom) {
+                        if selectedTab == index {
+                            Capsule()
+                                .fill(palette.accent)
+                                .frame(width: 20, height: 3)
+                                .offset(y: 8)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28))
+        .overlay(
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(
+                    LinearGradient(
+                        colors: [palette.cardStrokeTop, palette.cardStrokeBottom],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        )
+        .shadow(color: palette.cardShadow, radius: 16, x: 0, y: 8)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 10)
+        .animation(.easeInOut(duration: 0.2), value: selectedTab)
+    }
+    #endif
+
+    // MARK: - 首页（参考图样式：hero 大卡 + 纯度概览 + IP 信息 + 风险检测）
     private var homeView: some View {
         GeometryReader { geo in
             let screenW = geo.size.width
@@ -80,6 +169,12 @@ struct ContentView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: vSpace) {
                         header(width: screenW)
+                        heroCard
+                        if let report = checker.report {
+                            purityCard(report)
+                            ipInfoCard(report)
+                            riskCard(report)
+                        }
                         searchCard
                         if checker.isLoading {
                             loadingCard
@@ -106,29 +201,29 @@ struct ContentView: View {
         let w = size.width
         let h = size.height
         return ZStack {
-            Color(red: 0.03, green: 0.04, blue: 0.09).ignoresSafeArea()
+            palette.background.ignoresSafeArea()
             Circle()
-                .fill(Color(red: 0.15, green: 0.45, blue: 0.9).opacity(0.4))
+                .fill(palette.glowBlue)
                 .frame(width: w * 0.87, height: w * 0.87)
                 .blur(radius: 90)
                 .offset(x: -w * 0.36, y: -h * 0.36 + (drift ? 18 : -18))
             Circle()
-                .fill(Color(red: 0.1, green: 0.8, blue: 0.7).opacity(0.25))
+                .fill(palette.glowTeal)
                 .frame(width: w * 0.77, height: w * 0.77)
                 .blur(radius: 100)
                 .offset(x: w * 0.38, y: -h * 0.09 + (drift ? -14 : 14))
             Circle()
-                .fill(Color(red: 0.55, green: 0.3, blue: 0.9).opacity(0.22))
+                .fill(palette.glowPurple)
                 .frame(width: w * 0.72, height: w * 0.72)
                 .blur(radius: 100)
                 .offset(x: -w * 0.31, y: h * 0.45)
             Circle()
-                .fill(Color(red: 1.0, green: 0.65, blue: 0.25).opacity(0.12))
+                .fill(palette.glowOrange)
                 .frame(width: w * 0.62, height: w * 0.62)
                 .blur(radius: 100)
                 .offset(x: w * 0.41, y: h * 0.33 + (drift ? 12 : -12))
             LinearGradient(
-                colors: [Color.white.opacity(0.05), Color.clear],
+                colors: [palette.topSheen, Color.clear],
                 startPoint: .top, endPoint: .center
             )
             .ignoresSafeArea()
@@ -140,56 +235,303 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - 顶部标题 + 语言切换
+    // MARK: - 顶部标题 + 重新测试 + 主题设置 + 语言切换
     private func header(width: CGFloat) -> some View {
-        HStack {
+        HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("app.title".localized(lang))
-                    .font(.system(size: min(36, width * 0.092), weight: .bold, design: .rounded))
+                    .font(.system(size: min(34, width * 0.088), weight: .bold, design: .rounded))
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [.white, Color(red: 0.65, green: 0.95, blue: 0.9)],
+                            colors: [palette.text, palette.teal],
                             startPoint: .topLeading, endPoint: .bottomTrailing
                         )
                     )
-                Text("app.subtitle".localized(lang))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .tracking(3)
-                    .foregroundColor(.white.opacity(0.45))
+                Text("app.tagline".localized(lang))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(palette.textMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer()
+            Button {
+                Task {
+                    await checker.checkMyIP()
+                    await connectivityChecker.runAll()
+                }
+            } label: {
+                Label("connect.retest".localized(lang), systemImage: "arrow.clockwise")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(palette.text)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(palette.surfaceStrong)
+                    .clipShape(Capsule())
+                    .overlay(Capsule().stroke(palette.stroke, lineWidth: 1))
+            }
+            Button { showThemeSettings = true } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(palette.textHigh)
+                    .frame(width: 36, height: 36)
+                    .background(palette.surfaceStrong)
+                    .clipShape(Circle())
+                    .overlay(Circle().stroke(palette.stroke, lineWidth: 1))
+            }
             Button { langManager.toggle() } label: {
                 Text(langManager.language.toggleLabel)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundColor(.white.opacity(0.85))
-                    .padding(.horizontal, 12)
+                    .foregroundColor(palette.textHigh)
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.08))
+                    .background(palette.surfaceStrong)
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color.white.opacity(0.15), lineWidth: 1))
+                    .overlay(Capsule().stroke(palette.stroke, lineWidth: 1))
             }
-            Image(systemName: "shield.lefthalf.filled")
-                .font(.system(size: width < 360 ? 26 : 30))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [Color(red: 0.3, green: 0.85, blue: 0.8), Color(red: 0.4, green: 0.55, blue: 1.0)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
+        }
+    }
+
+    // MARK: - Hero 大卡：地区 + 地球 + 可达大数字 + 实时/完成徽标（点一下进连通页）
+    private var heroCard: some View {
+        Button { selectedTab = 1 } label: {
+            ZStack(alignment: .leading) {
+                HStack(spacing: 0) {
+                    Spacer()
+                    EarthView(size: 240)
+                        .offset(x: 84, y: 30)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "mappin.circle.fill")
+                            .foregroundColor(palette.accent)
+                        Text(heroLocation)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(palette.textHigh)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(palette.textTertiary)
+                    }
+                    Text("\(connectivityChecker.totalReachable)/\(connectivityChecker.totalCount)")
+                        .font(.system(size: 56, weight: .bold, design: .rounded))
+                        .foregroundColor(palette.text)
+                        .contentTransition(.numericText())
+                    Text("connect.reachable".localized(lang))
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(palette.textSecondary)
+                    Spacer(minLength: 0)
+                    liveBadge
+                }
+                .padding(20)
+            }
+            .frame(height: 196)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .glassCard()
+    }
+
+    /// Hero 左上角的地区：国家 · 城市（参考图“中国 · 北京”那种格式）
+    private var heroLocation: String {
+        guard let report = checker.report else { return "-" }
+        let countryName = lang.locale.localizedString(forRegionCode: report.countryCode) ?? report.country
+        let place = report.city.isEmpty || report.city == "-" ? report.region : report.city
+        return [countryName, place].filter { !$0.isEmpty && $0 != "-" }.joined(separator: " · ")
+    }
+
+    /// 实时徽标：测着是“实时检测中 · 第 N 轮”（呼吸点），停了是绿色“测试完成”
+    private var liveBadge: some View {
+        HStack(spacing: 6) {
+            if connectivityChecker.isRunning {
+                PulsingDot(color: palette.success)
+                Text("connect.live".localized(lang)
+                    .replacingOccurrences(of: "{n}", with: "\(connectivityChecker.liveCycle + 1)"))
+                    .contentTransition(.numericText())
+            } else if connectivityChecker.started {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundColor(palette.success)
+                Text("connect.done".localized(lang))
+            } else {
+                Text("-")
+            }
+        }
+        .font(.system(size: 13, weight: .bold))
+        .foregroundColor(palette.textHigh)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(palette.success.opacity(0.15))
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(palette.success.opacity(0.35), lineWidth: 1))
+    }
+
+    // MARK: - 纯度概览：三个概率 + 进度条（参考图样式）
+    private func purityCard(_ report: IPReport) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                CardTitleRow(icon: "chart.bar.fill", title: "purity.title".localized(lang))
+                Button { showProbInfo = true } label: {
+                    Image(systemName: "questionmark.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundColor(palette.textFaint)
+                }
+            }
+            HStack(spacing: 0) {
+                ProbabilityCell(
+                    title: "prob.purity".localized(lang),
+                    value: report.purityProbability,
+                    color: report.level.color
                 )
-                .frame(width: width < 360 ? 48 : 56, height: width < 360 ? 48 : 56)
-                .background(Color.white.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.25), Color.white.opacity(0.05)],
-                                startPoint: .topLeading, endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
+                Divider()
+                    .background(palette.divider)
+                    .frame(height: 44)
+                    .padding(.horizontal, 10)
+                ProbabilityCell(
+                    title: "prob.hosting".localized(lang),
+                    value: report.hostingProbability,
+                    color: report.hostingProbability >= 80
+                        ? Color(red: 1.00, green: 0.55, blue: 0.20)
+                        : palette.teal
                 )
-                .shadow(color: Color(red: 0.3, green: 0.8, blue: 0.85).opacity(0.35), radius: 14, x: 0, y: 6)
+                Divider()
+                    .background(palette.divider)
+                    .frame(height: 44)
+                    .padding(.horizontal, 10)
+                ProbabilityCell(
+                    title: "prob.proxy".localized(lang),
+                    value: report.proxyProbability,
+                    color: report.proxyProbability >= 80
+                        ? Color(red: 1.00, green: 0.30, blue: 0.35)
+                        : palette.teal
+                )
+            }
+        }
+        .padding(16)
+        .glassCard()
+        .alert(Text("purity.title".localized(lang)), isPresented: $showProbInfo) {
+            Button("alert.ok".localized(lang)) {}
+        } message: {
+            Text("footer.prob.note".localized(lang))
+        }
+    }
+
+    // MARK: - IP 信息：国家 / 地区 / 城市三列（参考图样式）
+    private func ipInfoCard(_ report: IPReport) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            CardTitleRow(icon: "cube.fill", title: "ipinfo.title".localized(lang))
+            HStack(spacing: 0) {
+                infoColumn(
+                    icon: "globe",
+                    label: "deep.field.country".localized(lang),
+                    value: lang.locale.localizedString(forRegionCode: report.countryCode) ?? report.country
+                )
+                Divider()
+                    .background(palette.divider)
+                    .frame(height: 44)
+                    .padding(.horizontal, 10)
+                infoColumn(
+                    icon: "mappin",
+                    label: "deep.field.region".localized(lang),
+                    value: report.region
+                )
+                Divider()
+                    .background(palette.divider)
+                    .frame(height: 44)
+                    .padding(.horizontal, 10)
+                infoColumn(
+                    icon: "building.2",
+                    label: "deep.field.city".localized(lang),
+                    value: report.city
+                )
+            }
+        }
+        .padding(16)
+        .glassCard()
+    }
+
+    private func infoColumn(icon: String, label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(palette.textSecondary)
+                Text(label)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(palette.textSecondary)
+            }
+            Text(value.isEmpty || value == "-" ? "-" : value)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundColor(palette.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - 风险检测：网络风险 + 当前 IP 属性两格（参考图样式）
+    private func riskCard(_ report: IPReport) -> some View {
+        let risk = networkRisk(report.level)
+        return VStack(alignment: .leading, spacing: 14) {
+            CardTitleRow(icon: "shield.fill", title: "risk.title".localized(lang))
+            HStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.shield.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(risk.color)
+                        .frame(width: 40, height: 40)
+                        .background(risk.color.opacity(0.15))
+                        .clipShape(RoundedRectangle(cornerRadius: 11))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("risk.network".localized(lang))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(palette.textSecondary)
+                        HStack(spacing: 5) {
+                            Text(risk.text)
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundColor(palette.text)
+                            Circle()
+                                .fill(risk.color)
+                                .frame(width: 7, height: 7)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Divider()
+                    .background(palette.divider)
+                    .frame(height: 44)
+                    .padding(.horizontal, 12)
+                HStack(spacing: 10) {
+                    Image(systemName: "desktopcomputer")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(palette.textSecondary)
+                        .frame(width: 40, height: 40)
+                        .background(palette.surfaceStrong)
+                        .clipShape(RoundedRectangle(cornerRadius: 11))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("risk.iptype".localized(lang))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(palette.textSecondary)
+                        Text(report.ipTypeText(lang: lang))
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundColor(palette.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(16)
+        .glassCard()
+    }
+
+    /// 网络风险：等级纯净/良好 = 安全，一般 = 一般，较差/污染 = 有风险
+    private func networkRisk(_ level: PurityLevel) -> (text: String, color: Color) {
+        switch level {
+        case .pure, .good:
+            return ("risk.safe".localized(lang), palette.success)
+        case .fair:
+            return ("risk.general".localized(lang), palette.warning)
+        case .poor, .polluted:
+            return ("risk.risky".localized(lang), palette.danger)
         }
     }
 
@@ -198,32 +540,32 @@ struct ContentView: View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(isEditing ? Color(red: 0.45, green: 0.85, blue: 0.8) : .white.opacity(0.5))
+                    .foregroundColor(isEditing ? palette.teal : palette.textMuted)
                 TextField("search.placeholder".localized(lang), text: $inputIP, onEditingChanged: { isEditing = $0 })
                     #if os(iOS)
                     .keyboardType(.numbersAndPunctuation)
                     .autocapitalization(.none)
                     #endif
                     .disableAutocorrection(true)
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                     .onSubmit { Task { await checker.check(ip: inputIP) } }
                 if !inputIP.isEmpty {
                     Button { inputIP = "" } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.white.opacity(0.5))
+                            .foregroundColor(palette.textMuted)
                     }
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
-            .background(Color.white.opacity(0.07))
+            .background(palette.surface)
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(
                 RoundedRectangle(cornerRadius: 14)
                     .stroke(
                         isEditing
-                            ? Color(red: 0.45, green: 0.85, blue: 0.8).opacity(0.6)
-                            : Color.white.opacity(0.06),
+                            ? palette.teal.opacity(0.6)
+                            : palette.strokeSoft,
                         lineWidth: 1
                     )
             )
@@ -254,11 +596,11 @@ struct ContentView: View {
         .glassCard()
     }
 
-    // MARK: - 检测结果：概率直接给，全部数字同源
+    // MARK: - 检测结果：当前 IP + 结论（概率已在上面的纯度概览卡里，不重复放）
     private func resultView(_ report: IPReport) -> some View {
         let items = report.scenarios(lang: lang)
         return VStack(spacing: 14) {
-            // 当前 IP + 三个概率 + 结论（并在一张卡里：等级、建议、历史里的数字都从这三个概率来，不会各说各话）
+            // 当前 IP + 结论（并在一张卡里：等级、建议、历史里的数字都从这三个概率来，不会各说各话）
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
                     Circle()
@@ -269,7 +611,7 @@ struct ContentView: View {
                         .font(.system(size: 20, weight: .bold, design: .monospaced))
                         .lineLimit(1)
                         .minimumScaleFactor(0.45)
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Spacer()
                     Button {
                         #if os(macOS)
@@ -283,35 +625,14 @@ struct ContentView: View {
                     } label: {
                         Label(copied ? "copied".localized(lang) : "copy".localized(lang), systemImage: copied ? "checkmark" : "doc.on.doc")
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(copied ? report.level.color : .white)
+                            .foregroundColor(copied ? report.level.color : palette.text)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(copied ? report.level.color.opacity(0.15) : Color.white.opacity(0.1))
+                            .background(copied ? report.level.color.opacity(0.15) : palette.surfaceStrong)
                             .clipShape(Capsule())
                     }
                 }
-                Divider().background(Color.white.opacity(0.08))
-                HStack(spacing: 12) {
-                    ProbabilityCell(
-                        title: "prob.purity".localized(lang),
-                        value: report.purityProbability,
-                        color: report.level.color
-                    )
-                    ProbabilityCell(
-                        title: "prob.hosting".localized(lang),
-                        value: report.hostingProbability,
-                        color: report.hostingProbability >= 80
-                            ? Color(red: 1.00, green: 0.55, blue: 0.20)
-                            : Color(red: 0.30, green: 0.80, blue: 0.85)
-                    )
-                    ProbabilityCell(
-                        title: "prob.proxy".localized(lang),
-                        value: report.proxyProbability,
-                        color: report.proxyProbability >= 80
-                            ? Color(red: 1.00, green: 0.30, blue: 0.35)
-                            : Color(red: 0.30, green: 0.80, blue: 0.85)
-                    )
-                }
+                Divider().background(palette.divider)
                 HStack(alignment: .top, spacing: 10) {
                     Text(report.level.displayName(lang))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -324,10 +645,10 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("verdict.title".localized(lang))
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.55))
+                            .foregroundColor(palette.textMuted)
                         Text(report.verdict(lang: lang))
                             .font(.subheadline)
-                            .foregroundColor(.white.opacity(0.85))
+                            .foregroundColor(palette.textHigh)
                     }
                 }
             }
@@ -338,7 +659,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("scenarios.title".localized(lang))
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(items) { item in
                         ScenarioCell(result: item, lang: lang)
@@ -362,7 +683,7 @@ struct ContentView: View {
 
             Text(String(format: "checked.at".localized(lang), report.checkedAt.formatted(date: .numeric, time: .shortened)))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.4))
+                .foregroundColor(palette.textTertiary)
         }
     }
 
@@ -390,10 +711,10 @@ struct ContentView: View {
                 }
             }
             ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                .progressViewStyle(CircularProgressViewStyle(tint: palette.text))
             Text("loading".localized(lang))
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(palette.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 36)
@@ -404,10 +725,10 @@ struct ContentView: View {
         VStack(spacing: 12) {
             Image(systemName: "shield.checkerboard")
                 .font(.system(size: 44))
-                .foregroundColor(.white.opacity(0.35))
+                .foregroundColor(palette.textFaint)
             Text("empty".localized(lang))
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.55))
+                .foregroundColor(palette.textMuted)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -421,13 +742,13 @@ struct ContentView: View {
             HStack {
                 Text("history.title".localized(lang))
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                 Spacer()
                 Button { checker.clearHistory() } label: {
                     Text("history.clear".localized(lang))
                 }
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(palette.textSecondary)
             }
             ForEach(showAllHistory ? checker.history : Array(checker.history.prefix(3))) { item in
                 Button {
@@ -436,7 +757,7 @@ struct ContentView: View {
                     HStack {
                         Text(item.ip)
                             .font(.system(.subheadline, design: .monospaced))
-                            .foregroundColor(.white)
+                            .foregroundColor(palette.text)
                         Spacer()
                         Text(item.level.displayName(lang))
                             .font(.caption.bold())
@@ -451,24 +772,24 @@ struct ContentView: View {
                                 .frame(width: 6, height: 6)
                             Text("\(item.purityProbability)%")
                                 .font(.subheadline.bold())
-                                .foregroundColor(.white.opacity(0.85))
+                                .foregroundColor(palette.textHigh)
                         }
                         Image(systemName: "chevron.right")
                             .font(.caption)
-                            .foregroundColor(.white.opacity(0.4))
+                            .foregroundColor(palette.textTertiary)
                     }
                     .padding(.vertical, 6)
                 }
                 .buttonStyle(.plain)
                 if item.id != checker.history.last?.id {
-                    Divider().background(Color.white.opacity(0.08))
+                    Divider().background(palette.divider)
                 }
             }
             if checker.history.count > 3 {
                 Button { showAllHistory.toggle() } label: {
                     Text((showAllHistory ? "history.showLess" : "history.showAll").localized(lang))
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(palette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 2)
@@ -482,24 +803,24 @@ struct ContentView: View {
     private var footer: some View {
         VStack(spacing: 8) {
             Rectangle()
-                .fill(Color.white.opacity(0.08))
+                .fill(palette.divider)
                 .frame(height: 1)
                 .padding(.horizontal, 8)
             Text("footer.prob.note".localized(lang))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.4))
+                .foregroundColor(palette.textTertiary)
                 .multilineTextAlignment(.center)
             Text("footer.orig".localized(lang))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.4))
+                .foregroundColor(palette.textTertiary)
                 .multilineTextAlignment(.center)
             Text("footer.law".localized(lang))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.4))
+                .foregroundColor(palette.textTertiary)
                 .multilineTextAlignment(.center)
             Text("footer.version".localized(lang))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.3))
+                .foregroundColor(palette.textFaint)
         }
     }
 }
