@@ -5,6 +5,7 @@ import SwiftUI
 struct ConnectivityView: View {
     @ObservedObject var checker: ConnectivityChecker
     var lang: AppLanguage
+    @Environment(\.themePalette) private var palette
     @State private var appeared = false
 
     var body: some View {
@@ -22,13 +23,10 @@ struct ConnectivityView: View {
             .padding(.bottom, 20)
         }
         .task {
-            if !checker.started {
-                await checker.runAll()
-            } else {
-                checker.startLive()
-            }
+            // 实时循环随 App 启动（ContentView 里已经 startLive 了），这里只保证在跑；
+            // 离开本页不停（首页 hero 卡要一直显示最新数字），切后台才由 App 层停掉
+            checker.startLive()
         }
-        .onDisappear { checker.stopLive() }
         .onAppear { appeared = true }
     }
 
@@ -39,10 +37,10 @@ struct ConnectivityView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("connect.title".localized(lang))
                         .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Text("connect.subtitle".localized(lang))
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(palette.textMuted)
                 }
                 Spacer()
                 Button {
@@ -50,10 +48,10 @@ struct ConnectivityView: View {
                 } label: {
                     Label("connect.retest".localized(lang), systemImage: "arrow.clockwise")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.1))
+                        .background(palette.surfaceStrong)
                         .clipShape(Capsule())
                 }
             }
@@ -61,11 +59,11 @@ struct ConnectivityView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(checker.totalReachable)/\(checker.totalCount)")
                         .font(.system(size: 26, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                         .contentTransition(.numericText())
                     Text("connect.reachable".localized(lang))
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(palette.textMuted)
                 }
                 Spacer()
                 if checker.isRunning {
@@ -73,14 +71,14 @@ struct ConnectivityView: View {
                     Text("connect.live".localized(lang)
                         .replacingOccurrences(of: "{n}", with: "\(checker.liveCycle + 1)"))
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(palette.textSecondary)
                         .contentTransition(.numericText())
                 } else if checker.started {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(Color(red: 0.20, green: 0.85, blue: 0.55))
                     Text("connect.done".localized(lang))
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(palette.textSecondary)
                 }
             }
         }
@@ -98,13 +96,13 @@ struct ConnectivityView: View {
                     .font(.system(size: 20))
                 Text(region.displayName(lang))
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                 Text("connect.groupStats".localized(lang)
                     .replacingOccurrences(of: "{x}", with: "\(stats.reachable)")
                     .replacingOccurrences(of: "{y}", with: "\(stats.total)")
                     .replacingOccurrences(of: "{z}", with: stats.avgMs.map { "\($0)" } ?? "-"))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.65))
+                    .foregroundColor(palette.textSecondary)
                     .contentTransition(.numericText())
                 Spacer()
                 Button {
@@ -112,10 +110,10 @@ struct ConnectivityView: View {
                 } label: {
                     Label("connect.refresh".localized(lang), systemImage: "arrow.clockwise")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white.opacity(0.85))
+                        .foregroundColor(palette.textHigh)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Color.white.opacity(0.08))
+                        .background(palette.surface)
                         .clipShape(Capsule())
                 }
             }
@@ -139,24 +137,24 @@ struct ConnectivityView: View {
             HStack {
                 Text("latency.title".localized(lang))
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                 Spacer()
                 if checker.isLatencyRunning {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: palette.text))
                 }
             }
             Text("latency.subtitle".localized(lang))
                 .font(.system(size: 12))
-                .foregroundColor(.white.opacity(0.55))
+                .foregroundColor(palette.textMuted)
             ForEach(checker.latencyTargets) { target in
                 HStack(spacing: 10) {
                     Text(target.name)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Text(target.region)
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(palette.textMuted)
                     Spacer()
                     if target.status == .testing {
                         PulsingDot(color: Color(red: 0.30, green: 0.80, blue: 0.85))
@@ -171,16 +169,16 @@ struct ConnectivityView: View {
                             ? "connect.failed".localized(lang)
                             : "connect.timeout".localized(lang))
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.45))
+                            .foregroundColor(palette.textTertiary)
                     } else if target.status != .testing {
                         Text("-")
                             .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.white.opacity(0.3))
+                            .foregroundColor(palette.textFaint)
                     }
                 }
                 .padding(.vertical, 4)
                 if target.id != checker.latencyTargets.last?.id {
-                    Divider().background(Color.white.opacity(0.06))
+                    Divider().background(palette.divider)
                 }
             }
         }
@@ -191,7 +189,7 @@ struct ConnectivityView: View {
     private var noteCard: some View {
         Text("connect.note".localized(lang))
             .font(.caption)
-            .foregroundColor(.white.opacity(0.4))
+            .foregroundColor(palette.textTertiary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
     }
@@ -209,13 +207,14 @@ struct ConnectivityView: View {
 private struct PlatformCard: View {
     let platform: PlatformProbe
     var lang: AppLanguage
+    @Environment(\.themePalette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text(platform.name)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer()
@@ -240,11 +239,11 @@ private struct PlatformCard: View {
                 } else if platform.status.isDone {
                     Text("connect.timeout".localized(lang))
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.white.opacity(0.45))
+                        .foregroundColor(palette.textTertiary)
                 } else {
                     Text("-")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white.opacity(0.3))
+                        .foregroundColor(palette.textFaint)
                 }
             }
             // 3 轮圆点：每跑完一轮亮一个
@@ -266,11 +265,11 @@ private struct PlatformCard: View {
             }
         }
         .padding(12)
-        .background(Color.white.opacity(0.05))
+        .background(palette.surfaceSoft)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(
             RoundedRectangle(cornerRadius: 14)
-                .stroke(Color.white.opacity(0.07), lineWidth: 1)
+                .stroke(palette.strokeSoft, lineWidth: 1)
         )
     }
 
@@ -287,6 +286,7 @@ private struct PlatformCard: View {
 private struct RoundDot: View {
     let roundValue: Int?
     let isCurrent: Bool
+    @Environment(\.themePalette) private var palette
     @State private var pulse = false
 
     var body: some View {
@@ -307,7 +307,7 @@ private struct RoundDot: View {
 
     private var dotColor: Color {
         guard let value = roundValue else {
-            return isCurrent ? Color(red: 0.30, green: 0.80, blue: 0.85) : Color.white.opacity(0.2)
+            return isCurrent ? Color(red: 0.30, green: 0.80, blue: 0.85) : palette.textFaint
         }
         if value < 0 { return Color(red: 1.00, green: 0.30, blue: 0.35) }
         switch LatencyGrade.grade(for: value) {
