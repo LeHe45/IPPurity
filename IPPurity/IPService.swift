@@ -233,13 +233,13 @@ final class IPChecker: ObservableObject {
         let apiURL = URL(string: ip.map { "http://ip-api.com/json/\($0)?fields=\(apiFields)" } ?? "http://ip-api.com/json/?fields=\(apiFields)")!
         let infoURL = URL(string: ip.map { "https://ipinfo.io/\($0)/json" } ?? "https://ipinfo.io/json")!
 
-        async let who = fetchWho(whoURL, enabled: source.includesWho)
-        async let api = fetchApi(apiURL, enabled: source.includesApi)
-        async let info = fetchInfo(infoURL, enabled: source.includesInfo)
+        async let whoResult = fetchWho(whoURL, enabled: source.includesWho)
+        async let apiResult = fetchApi(apiURL, enabled: source.includesApi)
+        async let infoResult = fetchInfo(infoURL, enabled: source.includesInfo)
 
-        let who = await who
-        let api = await api
-        let info = await info
+        let who = await whoResult
+        let api = await apiResult
+        let info = await infoResult
 
         guard who != nil || api != nil else { throw IPError.noData }
         if let api, api.status == "fail" { throw IPError.api(api.message ?? "查询失败") }
