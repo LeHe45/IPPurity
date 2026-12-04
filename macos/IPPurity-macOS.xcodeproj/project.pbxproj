@@ -12,6 +12,15 @@
 		2B3C4D5E0000000000000012 /* IPModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000023 /* IPModels.swift */; };
 		2B3C4D5E0000000000000013 /* IPService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000024 /* IPService.swift */; };
 		2B3C4D5E0000000000000014 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000025 /* Components.swift */; };
+		2B3C4D5E0000000000000016 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000029 /* Localization.swift */; };
+		2B3C4D5E0000000000000017 /* ConnectivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E000000000000002A /* ConnectivityService.swift */; };
+		2B3C4D5E0000000000000018 /* ConnectivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E000000000000002B /* ConnectivityView.swift */; };
+		2B3C4D5E0000000000000019 /* DeepModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E000000000000002C /* DeepModels.swift */; };
+		2B3C4D5E000000000000001A /* DeepQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E000000000000002D /* DeepQueryService.swift */; };
+		2B3C4D5E000000000000001B /* DeepQueryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E000000000000002E /* DeepQueryView.swift */; };
+		2B3C4D5E000000000000001C /* AIRiskService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E000000000000002F /* AIRiskService.swift */; };
+		2B3C4D5E000000000000001D /* AIRiskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000036 /* AIRiskView.swift */; };
+		2B3C4D5E000000000000001E /* NetworkProbes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000037 /* NetworkProbes.swift */; };
 		2B3C4D5E0000000000000015 /* IPPurity.icns in Resources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000028 /* IPPurity.icns */; };
 /* End PBXBuildFile section */
 
@@ -22,6 +31,15 @@
 		2B3C4D5E0000000000000023 /* IPModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPModels.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000024 /* IPService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IPService.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000025 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		2B3C4D5E0000000000000029 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		2B3C4D5E000000000000002A /* ConnectivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectivityService.swift; sourceTree = "<group>"; };
+		2B3C4D5E000000000000002B /* ConnectivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectivityView.swift; sourceTree = "<group>"; };
+		2B3C4D5E000000000000002C /* DeepModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepModels.swift; sourceTree = "<group>"; };
+		2B3C4D5E000000000000002D /* DeepQueryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepQueryService.swift; sourceTree = "<group>"; };
+		2B3C4D5E000000000000002E /* DeepQueryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepQueryView.swift; sourceTree = "<group>"; };
+		2B3C4D5E000000000000002F /* AIRiskService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRiskService.swift; sourceTree = "<group>"; };
+		2B3C4D5E0000000000000036 /* AIRiskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRiskView.swift; sourceTree = "<group>"; };
+		2B3C4D5E0000000000000037 /* NetworkProbes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkProbes.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000026 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000027 /* IPPurity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IPPurity.entitlements; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000028 /* IPPurity.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = IPPurity.icns; sourceTree = "<group>"; };
@@ -63,6 +81,15 @@
 				2B3C4D5E0000000000000023 /* IPModels.swift */,
 				2B3C4D5E0000000000000024 /* IPService.swift */,
 				2B3C4D5E0000000000000025 /* Components.swift */,
+				2B3C4D5E0000000000000029 /* Localization.swift */,
+				2B3C4D5E000000000000002A /* ConnectivityService.swift */,
+				2B3C4D5E000000000000002B /* ConnectivityView.swift */,
+				2B3C4D5E000000000000002C /* DeepModels.swift */,
+				2B3C4D5E000000000000002D /* DeepQueryService.swift */,
+				2B3C4D5E000000000000002E /* DeepQueryView.swift */,
+				2B3C4D5E000000000000002F /* AIRiskService.swift */,
+				2B3C4D5E0000000000000036 /* AIRiskView.swift */,
+				2B3C4D5E0000000000000037 /* NetworkProbes.swift */,
 			);
 			name = Shared;
 			path = ../IPPurity;
@@ -151,6 +178,15 @@
 				2B3C4D5E0000000000000012 /* IPModels.swift in Sources */,
 				2B3C4D5E0000000000000013 /* IPService.swift in Sources */,
 				2B3C4D5E0000000000000014 /* Components.swift in Sources */,
+				2B3C4D5E0000000000000016 /* Localization.swift in Sources */,
+				2B3C4D5E0000000000000017 /* ConnectivityService.swift in Sources */,
+				2B3C4D5E0000000000000018 /* ConnectivityView.swift in Sources */,
+				2B3C4D5E0000000000000019 /* DeepModels.swift in Sources */,
+				2B3C4D5E000000000000001A /* DeepQueryService.swift in Sources */,
+				2B3C4D5E000000000000001B /* DeepQueryView.swift in Sources */,
+				2B3C4D5E000000000000001C /* AIRiskService.swift in Sources */,
+				2B3C4D5E000000000000001D /* AIRiskView.swift in Sources */,
+				2B3C4D5E000000000000001E /* NetworkProbes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -279,7 +315,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = IPPurity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -289,7 +325,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ippurity.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -302,7 +338,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = IPPurity.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -312,7 +348,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ippurity.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
