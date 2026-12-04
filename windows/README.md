@@ -8,7 +8,8 @@
 - **三个概率**：纯度 / 机房 / 代理三个概率百分比（估算值），界面所有结论都从它们算，不会上下打架
 - **一句话结论 + 等级**：等级只按纯度划分——85+ 纯净、60+ 良好、30+ 一般、8+ 较差、其余污染
 - **适用场景**：AI 工具 / 电商平台 / 视频流媒体 / 游戏娱乐四项（可用 / 慎用 / 不建议）
-- **连通性**：44 个平台分组实时检测（中国 12 / 日本 8 / 美国 16 / 全球 8），每站 3 轮取中位数，分组可达数与平均延迟边测边更新；另有全球延迟 13 站（延迟着色 ≤150ms 绿、151–350ms 琥珀、>350ms 红）
+- **连通性**：44 个平台分组实时检测（中国 12 / 日本 8 / 美国 16 / 全球 8），每站 3 轮取中位数，分组可达数与平均延迟边测边更新；另有全球延迟 13 站（每站 3 轮 GET Range 取最快、超时 6 秒，副标题如实写“HTTP 请求耗时（含 DNS 与建连）”，延迟着色 ≤150ms 绿、151–350ms 琥珀、>350ms 红）
+- **新 UI（与 iOS build-129 同步，2026-12-05）**：检测页 Hero 大卡（地区 + 可达 X/44 大数字 + 实时/完成徽标，点一下进连通页）+ 三概率进度条 + IP 信息三列；主题三档（深色 / 浅色 / 跟随系统，默认深色参考图样式，浅色版同样精致，顶栏下拉切换，选了存 `%APPDATA%\IPPurity\settings.json`）；进界面自动开始实时测（本机 IP 每 60 秒静默刷新 + 连通 44 站自动循环，自动检测失败不弹框、只在状态栏写一行提示）
 - **AI 风险**：Claude（2 端点）+ GPT（ChatGPT / OpenAI API / Codex / GitHub Copilot，4 端点）GET 实测，拦截特征词检测；分数写明是本机评估分（由纯度概率推导），不是官方分数；端点全不通则无法评估
 - **深度查询**：多源比对（三源原始字段并排）、18 个出站端口、DNSBL 黑名单（4 个 zone）、DNS 泄露（EDNS 解析器出口 + 系统解析 vs DoH）、STUN（手写 RFC 5389，UDP 出口与 TCP 出口比对）、Cloudflare trace、RDAP 注册信息、人机流量启发式（写明是启发式）、本机 VPN / 代理配置检测
 - **三源并行**：ipwho.is + ip-api.com + ipinfo.io，ip-api.com 失败重试一次；单源失败不拖垮其他源
@@ -23,15 +24,25 @@ v2.0 界面截图待更新（本机无 Windows 环境可实拍）。
 ## 使用步骤
 
 1. 双击 `IPPurity.exe` 打开（首次运行 SmartScreen 拦就点“更多信息 → 仍要运行”，见下安装一节）。
-2. 打开就**自动查本机 IP**（出口 IP），不用点。
+2. 打开就**自动查本机 IP**（出口 IP），不用点；同时连通 44 站自动开始持续监测，
+   首页 hero 卡的 X/44 从打开起就是实时数字。本机 IP 每 60 秒静默刷新一次，
+   输了指定 IP 就持续测它；自动检测失败不弹框，只在状态栏写一行提示。
 3. 想查别的 IP：在输入框填一个 IP（例如 `8.8.8.8`），点「检测该 IP」，或按回车。
-4. 看结果：「检测」页是三个概率、一句话结论、等级、适用场景、8 项详情；「连通」页点「开始检测」测 44 站、点「测全球延迟」测 13 站；「AI 风险」页点「开始检测」测 Claude / GPT 端点；「深度」页点「开始深度检测」跑全部深度项。
-5. 点「复制」复制当前 IP；点历史里的一条可重新检测。
+4. 看结果：「检测」页是 hero 卡 + 三个概率、一句话结论、等级、适用场景、IP 信息三列、8 项详情；
+   「连通」页打开就在持续监测（点「开始持续监测 / 停止监测」开关），「测全球延迟」单测 13 站；
+   「AI 风险」页点「开始检测」测 Claude / GPT 端点；「深度」页点「开始深度检测」跑全部深度项。
+5. 主题：顶栏右上角下拉切深色 / 浅色 / 跟随系统（跟随系统读 Windows 注册表
+   `AppsUseLightTheme`，改系统主题后下次打开生效）。
+6. 点「复制」复制当前 IP；点历史里的一条可重新检测。
 
 ## 设计
 
-深色主题：窗口背景近黑深蓝 `#05070F`、卡片面板 `#121829`、青→蓝渐变主按钮。
+主题三档（与 iOS 版一致）：深色 = 参考图样式（窗口背景近黑深蓝 `#05070F`、卡片面板 `#121829`、
+青→蓝渐变主按钮），默认就是这套；浅色 = 浅底 `#EDF0F6` + 白卡 + 深字，同样精致；
+跟随系统读 Windows 浅色/深色模式。强调色（绿/琥珀/红/青蓝渐变）两主题共用同一套。
 等级颜色：纯净 `#33D98C`、良好 `#4DCCDA`、一般 `#FFBF40`、较差 `#FF8C33`、污染 `#FF4D59`。
+调色板与切换逻辑在 `ThemeSettings.cs`（`ThemePalette` / `ThemeSettings` / `ThemeApplier`），
+主题选择存 `%APPDATA%\IPPurity\settings.json`。
 
 ## 概率规则（v2.0，与 iOS 版一致）
 
@@ -58,11 +69,12 @@ ip-api.com 免费版限流 45 次/分钟，别连续狂点。
 windows/
   IPPurity.csproj         .NET 8 WinForms 工程（net8.0-windows、UseWindowsForms、WinExe），版本 2.0.0
   Program.cs              入口（STAThread，跑 MainForm）
-  MainForm.cs             主界面：顶部搜索卡 + TabControl 四个 Tab（检测/连通/AI 风险/深度），代码搭建界面，无设计器 .resx
+  MainForm.cs             主界面：顶部搜索卡 + TabControl 四个 Tab（检测/连通/AI 风险/深度），代码搭建界面，无设计器 .resx；Hero 大卡、IP 信息三列、主题下拉、进界面自动实时测（60 秒静默刷新 + 连通自动循环）、自动检测静默通道
+  ThemeSettings.cs        主题三档：调色板（深色/浅色两套）+ 设置存取（%APPDATA%/IPPurity/settings.json）+ 跟随系统（读注册表 AppsUseLightTheme）+ 全窗换色
   Models.cs               IPReport（三个概率、统一结论、等级、适用场景；旧评分保留为 legacy）、PurityLevel、IPInfoResponse、SourceBreakdown
   ApiService.cs           HttpClient 并行调 ipwho.is + ip-api.com + ipinfo.io（ip-api 失败重试一次），组装 SourceBreakdown
-  NetworkProbes.cs        共用探测原语：HEAD/GET 探测与拦截特征词、TCP 端口、STUN（RFC 5389 手写）、DNSBL 反查、系统解析 vs DoH、Cloudflare trace、EDNS、RDAP
-  ConnectivityService.cs  44 站选站表 + 13 个全球延迟目标，分批并发 3 轮 HEAD 探测，分组实时统计
+  NetworkProbes.cs        共用探测原语：HEAD/GET/GET Range 探测与拦截特征词、TCP 端口、STUN（RFC 5389 手写）、DNSBL 反查、系统解析 vs DoH、Cloudflare trace、EDNS、RDAP
+  ConnectivityService.cs  44 站选站表 + 13 个全球延迟目标，分批并发 3 轮 HEAD 探测，分组实时统计；全球延迟每站 3 轮 GET Range 取最快、超时 6 秒
   AIRiskService.cs        Claude 2 端点 + GPT 4 端点 GET 实测，本机评估分规则（被拦截封顶 25、全不通无法评估）
   DeepQueryService.cs     多源比对、18 端口、4 个 DNSBL、DNS 泄露、STUN、Cloudflare、RDAP、人机流量启发式、VPN/代理配置检测
   HistoryStore.cs         历史存 JSON 到 %APPDATA%/IPPurity/history.json，最多 20 条
@@ -121,6 +133,13 @@ jobs:
 - 拦截特征词、机房关键词表、Cloudflare 节点城市对照表照抄 iOS 版
 - `readonly` 字段重复赋值、Dock 顺序、重复控件行等写完后自查出的问题已修
 - `UdpClient.SendAsync/ReceiveAsync` 的 CancellationToken 重载、`TcpClient.ConnectAsync(host, port, ct)` 均为 .NET 8 已有的 API
+- 本次新增（build-129 同步）自查：四个文件大括号/圆括号平衡；`ThemeSettings.cs` 的
+  `using System.Drawing / System.Windows.Forms` 已补（ImplicitUsings 不含这两项）；
+  `MainForm.cs` 里主题相关的硬编码颜色已全部接到调色板（只剩渐变按钮的白字，是故意的，
+  渐变按钮两主题共用同一套强调色）；新文件 `ThemeSettings.cs` 由 SDK 风格工程自动 glob，
+  不用另登记；`CheckAsync` 的 `silent` 参数默认 `false`，手动调用处不用改；
+  `RunConnectivityLoopAsync` 与「测全球延迟」共用同一个 `_connCts`，循环中点单测会取消
+  当前轮、下一轮接着跑，不会卡死
 
 ## 装到设备上（要不要签名）
 
