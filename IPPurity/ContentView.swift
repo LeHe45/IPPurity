@@ -3,6 +3,10 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var checker = IPChecker()
     @StateObject private var langManager = LanguageManager()
+    @StateObject private var connectivityChecker = ConnectivityChecker()
+    @StateObject private var aiRiskChecker = AIRiskChecker()
+    @StateObject private var deepQueryChecker = DeepQueryChecker()
+    @State private var selectedTab = 0
     @State private var inputIP = ""
     @State private var copied = false
     @State private var isEditing = false
@@ -13,6 +17,48 @@ struct ContentView: View {
     private var lang: AppLanguage { langManager.language }
 
     var body: some View {
+        TabView(selection: $selectedTab) {
+            homeView
+                .tabItem {
+                    Label("tab.home".localized(lang), systemImage: "shield.lefthalf.filled")
+                }
+                .tag(0)
+            ConnectivityView(checker: connectivityChecker, lang: lang)
+                .tabItem {
+                    Label("tab.connect".localized(lang), systemImage: "network")
+                }
+                .tag(1)
+            AIRiskView(checker: aiRiskChecker, ipChecker: checker, lang: lang)
+                .tabItem {
+                    Label("tab.ai".localized(lang), systemImage: "brain.head.profile")
+                }
+                .tag(2)
+            DeepQueryView(checker: deepQueryChecker, ipChecker: checker, lang: lang)
+                .tabItem {
+                    Label("tab.deep".localized(lang), systemImage: "doc.text.magnifyingglass")
+                }
+                .tag(3)
+        }
+        .tint(Color(red: 0.30, green: 0.80, blue: 0.85))
+        .task {
+            if checker.report == nil {
+                await checker.checkMyIP()
+            }
+        }
+        .alert(Text("alert.failed".localized(lang)), isPresented: Binding(
+            get: { checker.errorMessage != nil },
+            set: { if !$0 { checker.errorMessage = nil } }
+        )) {
+            Button(role: .cancel) { checker.errorMessage = nil } label: {
+                Text("alert.ok".localized(lang))
+            }
+        } message: {
+            Text(checker.errorMessage ?? "")
+        }
+    }
+
+    // MARK: - 首页（v1.1 原样保留）
+    private var homeView: some View {
         GeometryReader { geo in
             let screenW = geo.size.width
             let screenH = geo.size.height
@@ -43,21 +89,6 @@ struct ContentView: View {
                     .padding(.bottom, 20)
                 }
             }
-        }
-        .task {
-            if checker.report == nil {
-                await checker.checkMyIP()
-            }
-        }
-        .alert(Text("alert.failed".localized(lang)), isPresented: Binding(
-            get: { checker.errorMessage != nil },
-            set: { if !$0 { checker.errorMessage = nil } }
-        )) {
-            Button(role: .cancel) { checker.errorMessage = nil } label: {
-                Text("alert.ok".localized(lang))
-            }
-        } message: {
-            Text(checker.errorMessage ?? "")
         }
     }
 
