@@ -28,7 +28,8 @@ macOS 桌面版，与 iPhone 版同一套逻辑、同一份源码。
   （底部毛玻璃标签栏是 iOS 专属，macOS 用系统标签栏。）
 - **连通**：44 个平台按中国 / 日本 / 美国 / 全球分组，每站 3 轮轻量探测取中位数；
   每组标题实时显示“可达 X/Y · 平均 Zms”，可单独刷新；测完自动循环接着测（持续监测），
-  数字持续更新。另有本机到全球 13 个节点的延迟列表。
+  数字持续更新。另有本机到全球 13 个节点的延迟列表：每站 3 轮 GET Range 取最快、
+  超时 6 秒，副标题如实写“HTTP 请求耗时（含 DNS 与建连）”。
 - **AI 风险**：实测 Claude（claude.ai、anthropic.com）与 ChatGPT · Codex
   （chatgpt.com、api.openai.com、chatgpt.com/codex、GitHub Copilot）端点的可达性与人机验证拦截，
   再结合本机 IP 的纯度/机房/代理信号给出本机评估分（不是官方分数）。
@@ -36,6 +37,35 @@ macOS 桌面版，与 iPhone 版同一套逻辑、同一份源码。
   出站端口探测（18 个常用端口）、DNSBL 黑名单、DNS 泄露、WebRTC UDP 出口（手写 STUN 客户端）、
   Cloudflare 检测（官方 cdn-cgi/trace 接口）、RDAP 注册信息、人机流量启发式判断。
 - 做不出的项显示“暂不支持”，不编造结果。
+
+## v2.0 build-129 UI 同步（2026-12-05）
+
+iOS 最新版（build-129，Derek 已确认）的新 UI 与行为，macOS **不用另写代码**——
+全部在共享的 `../IPPurity/` 源码里，macOS 编出来自动就是同一套：
+
+- **首页新布局**：地球 hero 卡（地区 + 可达 X/44 大数字 + 实时/完成徽标，点一下进连通页）
+  + 纯度概览（三概率进度条）+ IP 信息三列 + 风险检测两格。
+- **主题设置三档**：深色 / 浅色 / 跟随系统，默认就是深色参考图样式，浅色版同样精致
+  （`Theme.swift` 的两套调色板），选了存本地、下次打开沿用。
+- **进界面自动实时测**：打开就开始连通 44 站循环 + 本机 IP 每 60 秒静默刷新，
+  输了指定 IP 就持续测它；hero 的 X/44 从打开起就是实时数字。
+  macOS 上没有 iOS 的前后台通知，切后台不停（iOS 的停/恢复分支包在 `#if os(iOS)` 内）。
+- **全球延迟**：13 站并行，每站 3 轮 GET Range 取最快、超时 6 秒，
+  副标题如实写“HTTP 请求耗时（含 DNS 与建连）”；44 站探测仍是 HEAD 优先、
+  被拒或超时再回退 GET Range（`NetworkProbes.swift` 的 `httpConnectivityProbe`）。
+- **底部单毛玻璃标签栏是 iOS 专属**：macOS 用系统标签栏
+  （共享代码里的 `.toolbar(.hidden, for: .tabBar)`、毛玻璃栏、`topBackdrop` 全包在
+  `#if os(iOS)` 内，macOS 不受影响）。
+- **macOS 侧本次无代码改动**：只改了本 README；共享源码的 iOS-only API
+  （`UIApplication` 前后台通知、`.toolbar(.hidden, for: .tabBar)`、`UIPasteboard`、
+  `.keyboardType`、双参数 `onChange`、`brain.head.profile`、
+  `.navigationBarTitleDisplayMode`）已逐项核对，全部在 `#if os(iOS)` / `#if os(macOS)` 分支内。
+
+> **已知待继承项（iOS 侧正在修，修好后 macOS 自动继承）**：当前共享的
+> `ContentView.swift` 里检测失败仍会弹阻塞式 `.alert`（`checker.errorMessage`），
+> 打开就自动检测失败时也会弹。iOS 侧正在改成“自动检测永不弹阻塞弹窗，
+> 失败静默重试、只显示内联状态”，改动只在共享文件里，macOS 不用另改、
+> 改完重新编译即生效。
 
 ## 界面截图
 
