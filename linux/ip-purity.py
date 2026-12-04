@@ -21,11 +21,18 @@
 
 新增检测段（与 iOS v2.0 对应，全部标准库实测）：
   --connectivity  连通性：44 站分组 HEAD 探测（每站 3 轮取中位数）+ 全球延迟 13 站
+                  （每站 3 轮 GET Range 取最快，超时 6 秒，见 build-129 口径）
   --ai-risk       AI 风险：Claude 2 端点 + GPT 4 端点 GET 实测 + 本机评估分
   --deep          深度查询：多源比对、18 端口、DNSBL 4 zone、DNS 泄露、STUN、
                   Cloudflare trace、RDAP、人机流量启发式
   --full          以上全部
+  --watch         持续监测：目标 IP 每 60 秒静默刷新 + 连通性每轮重测（与 iOS
+                  进界面自动实时测对应；自动检测失败不退出、只写一行提示）
 做不出的项显示“暂不支持”，不编数据。
+
+终端 UI（与 iOS build-129 首页对应）：🌍 位置行 + 三概率进度条 + 可达 X/44
+hero 摘要行 + 风险两格（AI 风险页）；三列详情在终端排不下，用列表代替，
+不编三列假数据；主题只有终端配色（跟随终端），不另设深色/浅色开关。
 
 用法：
     python3 ip-purity.py              查本机 IP（基础检测）
@@ -37,6 +44,9 @@
     python3 ip-purity.py --history    看历史（最多 20 条）
     python3 ip-purity.py --clear-history   清空历史
     python3 ip-purity.py 8.8.8.8 --copy    查完把 IP 复制到剪贴板（尽力而为）
+    python3 ip-purity.py --watch           持续监测本机 IP（60 秒一轮，Ctrl+C 停）
+    python3 ip-purity.py 8.8.8.8 --watch --watch-interval 30
+                                            持续监测指定 IP，30 秒一轮
 """
 
 import argparse
@@ -282,6 +292,25 @@ def http_head_probe(url: str, timeout: float = 6):
     start = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return "ok", resp.status, int((time.monotonic() - start) * 1000)
+    except urllib.error.HTTPError as e:
+        return status_for_code(e.code), e.code, int((time.monotonic() - start) * 1000)
+    except (TimeoutError, socket.timeout):
+        return "timeout", None, None
+    except Exception:  # noqa: BLE001
+        return "failed", None, None
+
+
+def http_get_range_probe(url: str, timeout: float = 6):
+    """GET Range 探测（只取首字节，轻量；206/200 都算通）：返回 (状态, 状态码, 延迟毫秒)。
+    与 iOS build-129 的 httpRangeProbe 一致：不走 HEAD（个别站会把 HEAD 挂起拖慢），
+    量的是整次 HTTP 请求耗时（含 DNS 与建连），不是纯 TCP 建连。"""
+    req = urllib.request.Request(url, method="GET", headers={
+        "User-Agent": BROWSER_UA, "Accept": "*/*", "Range": "bytes=0-0"})
+    start = time.monotonic()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp.read(1)
             return "ok", resp.status, int((time.monotonic() - start) * 1000)
     except urllib.error.HTTPError as e:
         return status_for_code(e.code), e.code, int((time.monotonic() - start) * 1000)
@@ -577,6 +606,31 @@ def probe_platform(platform):
             "rounds": rounds, "median": median_ms(rounds), "status": final}
 
 
+def probe_latency_target(target):
+    """全球延迟一个站点：3 轮 GET Range 顺序跑、取最快（与 iOS build-129 一致），
+    每轮超时 6 秒；返回 (name, region, 状态, 最快延迟毫秒)。
+    注意：3 轮是顺序跑、不是并行——13 站已经并行了，再并行 3 轮会把并发
+    冲到 39 路，出口代理一挤反而把每轮都拖慢，取最快也就失真了。"""
+    name, region, url = target
+    best = None
+    saw_timeout = saw_failed = False
+    for r in range(3):
+        status, _code, ms = http_get_range_probe(url, 6)
+        if status in ("ok", "restricted"):
+            if ms is not None:
+                best = ms if best is None else min(best, ms)
+        elif status == "timeout":
+            saw_timeout = True
+        else:
+            saw_failed = True
+        if r < 2:
+            time.sleep(0.1)
+    if best is not None:
+        return {"name": name, "region": region, "status": "ok", "ms": best}
+    return {"name": name, "region": region,
+            "status": "failed" if saw_failed else "timeout", "ms": None}
+
+
 def run_connectivity():
     """44 站分批并发（每批 8 个，与 iOS batchSize 一致）+ 全球延迟 13 站。"""
     results = []
@@ -584,18 +638,9 @@ def run_connectivity():
         batch = PLATFORMS[start:start + 8]
         with ThreadPoolExecutor(max_workers=8) as pool:
             results.extend(list(pool.map(probe_platform, batch)))
-    latency = []
+    # 全球延迟：13 站并行，每站 3 轮 GET Range 取最快（build-129 口径）
     with ThreadPoolExecutor(max_workers=13) as pool:
-        futs = {pool.submit(http_head_probe, url, 8): (name, region)
-                for name, region, url in LATENCY_TARGETS}
-        for fut in as_completed(futs):
-            name, region = futs[fut]
-            try:
-                status, _code, ms = fut.result()
-            except Exception:  # noqa: BLE001
-                status, ms = "failed", None
-            latency.append({"name": name, "region": region,
-                            "status": status, "ms": ms})
+        latency = list(pool.map(probe_latency_target, LATENCY_TARGETS))
     # 按原表顺序排回
     order = {name: i for i, (name, _r, _u) in enumerate(LATENCY_TARGETS)}
     latency.sort(key=lambda x: order[x["name"]])
@@ -1030,14 +1075,29 @@ def copy_to_clipboard(text: str) -> bool:
 
 
 # ---------------------------------------------------------------- 输出
+def prob_bar(label: str, pct: int, color: str) -> str:
+    """概率进度条（与 iOS/网页版的三概率进度条对应，终端用方块画）：
+    纯度 3% 画成 [█░░░░░░░░░░░░░░░░░░░] 3%，不编数、不四舍五入到好看的数。"""
+    width = 20
+    filled = round(pct * width / 100)
+    bar = "█" * filled + "░" * (width - filled)
+    return f"  {label} {paint(bar, color)} {paint(f'{pct}%', color + BOLD)}"
+
+
 def show_report(report, warnings):
     purity = report["purity"]
     name, color, advice = level_for_purity(purity)
     print()
-    print(f"  {paint(f'纯度 {purity}%', color + BOLD)}  "
+    # Hero 摘要行（与 iOS 首页 hero 对应）：位置 + 三概率 + 等级
+    loc = " · ".join(x for x in (report["country"], report["region"], report["city"]) if x and x != "-")
+    print(f"  🌍 {loc or '-'}")
+    print(prob_bar("纯度", purity, color))
+    print(prob_bar("机房", report["hosting_prob"], color))
+    print(prob_bar("代理", report["proxy_prob"], color))
+    print(f"  {paint(name, color + BOLD)}  "
+          f"{paint(f'纯度 {purity}%', color)}  "
           f"{paint(f'机房 {report['hosting_prob']}%', color)}  "
-          f"{paint(f'代理 {report['proxy_prob']}%', color)}  "
-          f"{paint(name, color + BOLD)}")
+          f"{paint(f'代理 {report['proxy_prob']}%', color)}")
     print(f"  结论：{verdict_text(report['is_proxy'], report['is_datacenter'], report['is_mobile'])}")
     print(f"  {DIM}IP：{report['ip']}{RESET}" if COLOR else f"  IP：{report['ip']}")
     print("─" * 56)
@@ -1090,11 +1150,14 @@ def _status_label(status: str) -> str:
             "failed": "失败"}.get(status, status)
 
 
-def show_connectivity(results, latency):
+def show_connectivity(results, latency, round_no=None):
     print("══ 网络连通性 ══")
     print("每站测 3 轮取中位数；“受限”是服务器回了但拒绝或拦截，不是网络不通；"
           "“超时”是没有回音。")
     total_ok = sum(1 for r in results if r["status"] in ("ok", "restricted"))
+    # Hero 摘要行（与 iOS 首页 hero 的 X/44 大数字 + 徽标对应）
+    badge = f"第 {round_no} 轮 · 实时检测中" if round_no else "测试完成"
+    print(f"🌍 可达 {total_ok}/{len(results)}  ·  {badge}")
     print(f"总计：可达 {total_ok}/{len(results)}")
     for region in REGION_ORDER:
         group = [r for r in results if r["region"] == region]
@@ -1111,7 +1174,7 @@ def show_connectivity(results, latency):
             else:
                 ms = f"{r['median']}ms" if r["median"] is not None else "-"
                 print(f"  {r['name']:<10} {r['id']:<18} {ms}")
-    print("── 全球延迟（本机到各区域代表站点，1 轮）──")
+    print("── 全球延迟（HTTP 请求耗时（含 DNS 与建连），每站 3 轮 GET Range 取最快）──")
     for t in latency:
         if t["status"] in ("ok", "restricted") and t["ms"] is not None:
             print(f"  {t['name']:<8} {t['region']:<6} {t['ms']}ms（{latency_grade(t['ms'])}）")
@@ -1213,6 +1276,48 @@ def is_valid_ip(s: str) -> bool:
         return False
 
 
+# ---------------------------------------------------------------- 实时监测（与 iOS 进界面自动实时测对应）
+def run_watch(args) -> int:
+    """--watch：持续监测。目标 IP 每 60 秒静默刷新一次（失败保留上次结果、
+    只写一行内联提示、不退出、不弹错），连通性 44 站每轮重测、hero 行实时更新；
+    AI 风险与深度查询只在第 1 轮跑（避免每轮重复慢测）。Ctrl+C 停止。"""
+    interval = max(10, args.watch_interval)
+    target = "本机 IP" if not args.ip else args.ip
+    print(f"实时监测中：{target}（每 {interval} 秒刷新一次，Ctrl+C 停止）")
+    report = None
+    round_no = 0
+    try:
+        while True:
+            round_no += 1
+            print(f"\n── 第 {round_no} 轮 · {datetime.now():%H:%M:%S} ──")
+            try:
+                report, warnings, breakdown = fetch_report(args.ip)
+                show_report(report, warnings)
+                add_to_history(report)
+            except RuntimeError as e:
+                # 自动检测失败：不退出、不清上次结果，只写内联状态，下轮再重试
+                print(f"自动检测失败，保留上次结果，下轮重试：{e}")
+                if report is None:
+                    print("还没有可用的检测结果，本轮跳过 AI 风险与深度查询。")
+            if args.connectivity or args.full:
+                print("正在测连通性（44 站 × 3 轮 + 全球延迟 13 站）…")
+                results, latency = run_connectivity()
+                show_connectivity(results, latency, round_no=round_no)
+            if round_no == 1 and report is not None:
+                if args.ai_risk or args.full:
+                    print("正在测 AI 风险（Claude 2 端点 + GPT 4 端点）…")
+                    show_ai_risk(run_ai_risk(report["purity"]))
+                if args.deep or args.full:
+                    print("正在做深度查询（端口 / 黑名单 / DNS / STUN / CF / RDAP）…")
+                    show_deep(run_deep(report, breakdown), report)
+            if args.copy and report is not None:
+                copy_to_clipboard(report["ip"])
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        print("\n已停止实时监测。")
+        return 0
+
+
 # ---------------------------------------------------------------- 入口
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
@@ -1228,6 +1333,10 @@ def main(argv=None) -> int:
     parser.add_argument("--history", action="store_true", help="查看历史记录（最多 20 条）")
     parser.add_argument("--clear-history", action="store_true", help="清空历史记录")
     parser.add_argument("--copy", action="store_true", help="查完把 IP 复制到剪贴板（尽力而为）")
+    parser.add_argument("--watch", action="store_true",
+                        help="持续监测：目标 IP 每 60 秒静默刷新 + 连通性每轮重测，Ctrl+C 停止")
+    parser.add_argument("--watch-interval", type=int, default=60, metavar="秒",
+                        help="--watch 的刷新间隔（默认 60 秒，最小 10 秒）")
     parser.add_argument("--version", action="version", version=f"ippurity {VERSION}")
     args = parser.parse_args(argv)
 
@@ -1244,6 +1353,12 @@ def main(argv=None) -> int:
 
     if args.full:
         args.connectivity = args.ai_risk = args.deep = True
+
+    if args.watch:
+        # --watch 默认带连通性（不带就是只刷 IP）；--full 则三项都带
+        if not (args.connectivity or args.ai_risk or args.deep or args.full):
+            args.connectivity = True
+        return run_watch(args)
 
     target = "本机 IP" if not args.ip else args.ip
     print(f"正在查询 {target} …（ipwho.is + ip-api.com + ipinfo.io，超时 {TIMEOUT} 秒）")
