@@ -45,6 +45,7 @@ private let strings: [String: [AppLanguage: String]] = [
     "copied": [.zh: "已复制", .en: "Copied"],
     "loading": [.zh: "正在查询 IP 信息…", .en: "Looking up IP info…"],
     "empty": [.zh: "点「本机 IP」开始检测，或输入任意 IP 查询", .en: "Tap “My IP” to start, or enter any IP to check"],
+    "auto.detecting": [.zh: "正在检测…", .en: "Detecting…"],
     "alert.failed": [.zh: "查询失败", .en: "Lookup failed"],
     "alert.ok": [.zh: "知道了", .en: "OK"],
     "history.title": [.zh: "检测历史", .en: "History"],
