@@ -90,11 +90,14 @@ final class ConnectivityChecker: ObservableObject {
         }
     }
 
-    /// 一整轮：44 站分批并发 + 全球延迟，每轮结果实时刷
+    /// 一整轮：44 站分批并发 + 全球延迟并行跑，每轮结果实时刷。
+    /// 延迟不等 44 站跑完（之前串行要等一整轮，延迟区半天全是“-”）。
     private func runCycle() async {
-        await run(platforms: platforms)
+        async let platformCycle: Void = run(platforms: platforms)
+        async let latencyCycle: Void = runLatencyCycle()
+        await platformCycle
         if Task.isCancelled { return }
-        await runLatencyCycle()
+        await latencyCycle
     }
 
     /// 分批并发测：每批 8 个平台同时跑，每平台 3 轮顺序跑，出一轮就更新一行
@@ -164,7 +167,7 @@ final class ConnectivityChecker: ObservableObject {
         platforms[idx].lastStatus = final
     }
 
-    // MARK: - 全球延迟（本机到各区域代表站点的延迟，1 轮）
+    // MARK: - 全球延迟（本机到各区域代表站点的延迟，每站 3 轮取最快）
     func runLatency() async {
         guard !isLatencyRunning else { return }
         isLatencyRunning = true
@@ -176,7 +179,7 @@ final class ConnectivityChecker: ObservableObject {
         isLatencyRunning = false
     }
 
-    /// 全球延迟一轮：不清空旧数字，有新结果就地覆盖（实时循环用）
+    /// 全球延迟一轮：13 站并行，每站 3 轮取最快；不清空旧数字，有新结果就地覆盖（实时循环用）
     private func runLatencyCycle() async {
         await withTaskGroup(of: Void.self) { group in
             for target in latencyTargets {
@@ -188,10 +191,43 @@ final class ConnectivityChecker: ObservableObject {
     private func probeLatencyTarget(_ target: LatencyTargetResult) async {
         guard let idx = latencyTargets.firstIndex(where: { $0.id == target.id }) else { return }
         latencyTargets[idx].status = .testing
-        let (outcome, _) = await httpConnectivityProbe(url: target.url, preferGET: false)
-        if Task.isCancelled { return }
-        latencyTargets[idx].status = outcome.status
-        latencyTargets[idx].latencyMs = outcome.latencyMs
+        // 每站 3 轮取最快（去抖动、压异常值），每轮出数就地更新，不用等 3 轮跑完；
+        // 用 GET Range 直测，不走 HEAD（个别站会把 HEAD 挂起拖慢）；超时 6 秒，
+        // 不回音的站及时标超时/失败，不一直“-”吊着。
+        // 量的是整次 HTTP 请求耗时（含 DNS 与建连），不是纯 TCP 建连——见界面副标题。
+        var best: Int? = nil
+        var sawResponse = false
+        var sawRestricted = false
+        var sawFailed = false
+        for round in 0..<3 {
+            if Task.isCancelled { return }
+            let (outcome, _) = await httpConnectivityProbe(url: target.url, preferGET: true, getTimeout: 6)
+            if Task.isCancelled { return }
+            if outcome.status.responded {
+                sawResponse = true
+                if outcome.status == .restricted { sawRestricted = true }
+                if let ms = outcome.latencyMs {
+                    best = min(best ?? ms, ms)
+                    latencyTargets[idx].latencyMs = best
+                }
+            } else if outcome.status == .failed {
+                sawFailed = true
+            }
+            if round < 2 {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+        }
+        let final: ProbeStatus
+        if !sawResponse {
+            // 超时和失败分开：超时是没回音，失败是请求本身出错（DNS、网络不可达等）
+            final = sawFailed ? .failed : .timeout
+        } else if sawRestricted {
+            final = .restricted
+        } else {
+            final = .ok
+        }
+        latencyTargets[idx].status = final
+        if !sawResponse { latencyTargets[idx].latencyMs = nil }
     }
 }
 
