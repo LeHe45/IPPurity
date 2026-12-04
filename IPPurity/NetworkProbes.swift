@@ -139,7 +139,7 @@ func tcpProbe(host: String, port: UInt16, timeout: TimeInterval = 5) async -> (o
             )
             let start = ContinuousClock.now
             var resumed = false
-            func finish(_ result: (Bool, Int?)) {
+            @Sendable func finish(_ result: (Bool, Int?)) {
                 guard !resumed else { return }
                 resumed = true
                 connection.cancel()
@@ -170,11 +170,12 @@ func stunProbe(host: String, port: UInt16 = 3478, timeout: TimeInterval = 5) asy
     await withTimeout(seconds: timeout) {
         await withCheckedContinuation { (continuation: CheckedContinuation<(String?, Int?), Never>) in
             // Binding Request：类型 0x0001，长度 0，魔数 0x2112A442 + 12 字节随机事务 ID
-            var request = Data(count: 20)
-            request[0] = 0x00; request[1] = 0x01
-            request[2] = 0x00; request[3] = 0x00
-            request[4] = 0x21; request[5] = 0x12; request[6] = 0xA4; request[7] = 0x42
-            for i in 8..<20 { request[i] = UInt8.random(in: 0...255) }
+            var header = [UInt8](repeating: 0, count: 20)
+            header[0] = 0x00; header[1] = 0x01
+            header[2] = 0x00; header[3] = 0x00
+            header[4] = 0x21; header[5] = 0x12; header[6] = 0xA4; header[7] = 0x42
+            for i in 8..<20 { header[i] = UInt8.random(in: 0...255) }
+            let request = Data(header)
 
             let connection = NWConnection(
                 host: NWEndpoint.Host(host),
@@ -278,6 +279,7 @@ func dnsblCheck(ip: String, zone: String) async -> DNSBLResult {
     case true: return .listed
     case false: return .clean
     case nil: return .failed
+    case .some(_): return .failed // 内层 nil：getaddrinfo 出错（非 EAI_NONAME），不是“未列入”
     }
 }
 
@@ -369,8 +371,8 @@ func proxyConfigured() -> Bool {
         return false
     }
     for key in [kCFNetworkProxiesHTTPProxy as String,
-                kCFNetworkProxiesHTTPSProxy as String,
-                kCFNetworkProxiesSOCKSProxy as String] {
+                "HTTPSProxy",
+                "SOCKSProxy"] {
         if let host = settings[key] as? String, !host.isEmpty { return true }
     }
     return false
