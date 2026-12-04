@@ -61,11 +61,11 @@ iOS 最新版（build-129，Derek 已确认）的新 UI 与行为，macOS **不�
   `.keyboardType`、双参数 `onChange`、`brain.head.profile`、
   `.navigationBarTitleDisplayMode`）已逐项核对，全部在 `#if os(iOS)` / `#if os(macOS)` 分支内。
 
-> **已知待继承项（iOS 侧正在修，修好后 macOS 自动继承）**：当前共享的
-> `ContentView.swift` 里检测失败仍会弹阻塞式 `.alert`（`checker.errorMessage`），
-> 打开就自动检测失败时也会弹。iOS 侧正在改成“自动检测永不弹阻塞弹窗，
-> 失败静默重试、只显示内联状态”，改动只在共享文件里，macOS 不用另改、
-> 改完重新编译即生效。
+> **已继承的 iOS 侧修复（main 已有，macOS 重新编译即生效）**：自动检测失败不再弹
+> 阻塞式 `.alert`——iOS 侧已改成自动检测失败只显示内联“正在检测…”、静默重试
+> 3 次（退避 + 交替换源），不再往 `checker.errorMessage` 写值；`.alert` 修饰符
+> 本身还在代码里，手动点“检测”失败时仍会弹（符合预期）。改动只在共享文件里，
+> macOS 不用另改。
 
 ## 界面截图
 
