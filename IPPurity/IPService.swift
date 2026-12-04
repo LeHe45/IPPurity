@@ -54,12 +54,26 @@ private struct IPApiResponse: Decodable {
     let query: String?
 }
 
+// MARK: - ipinfo.io（HTTPS，免 Key 免费档）：第三源，用于多源比对
+private struct IPInfoResponse: Decodable {
+    let ip: String?
+    let city: String?
+    let region: String?
+    let country: String?
+    let loc: String?
+    let org: String?
+    let postal: String?
+    let timezone: String?
+}
+
 @MainActor
 final class IPChecker: ObservableObject {
     @Published var report: IPReport?
     @Published var isLoading = false
     @Published var errorMessage: String?
     @Published var history: [IPReport] = []
+    /// 三源原始数据（多源比对页用，不进历史记录）
+    @Published var sourceBreakdown: SourceBreakdown?
 
     private let historyKey = "IPPurity.history.v1"
     private let session: URLSession = {
@@ -90,17 +104,20 @@ final class IPChecker: ObservableObject {
 
     func checkMyIP() async { await check(ip: nil) }
 
-    // MARK: - 双源并行查询
+    // MARK: - 三源并行查询
     private func fetchReport(ip: String?) async throws -> IPReport {
         let whoURL = URL(string: ip.map { "https://ipwho.is/\($0)" } ?? "https://ipwho.is/")!
         let apiFields = "status,message,country,countryCode,regionName,city,zip,lat,lon,timezone,isp,org,as,mobile,proxy,hosting,query"
         let apiURL = URL(string: ip.map { "http://ip-api.com/json/\($0)?fields=\(apiFields)" } ?? "http://ip-api.com/json/?fields=\(apiFields)")!
+        let infoURL = URL(string: ip.map { "https://ipinfo.io/\($0)/json" } ?? "https://ipinfo.io/json")!
 
         async let whoData = session.data(from: whoURL)
         async let apiData = session.data(from: apiURL)
+        async let infoData = session.data(from: infoURL)
 
         var who: IPWhoResponse?
         var api: IPApiResponse?
+        var info: IPInfoResponse?
         do {
             let (data, _) = try await whoData
             who = try JSONDecoder().decode(IPWhoResponse.self, from: data)
@@ -117,25 +134,66 @@ final class IPChecker: ObservableObject {
                 api = try JSONDecoder().decode(IPApiResponse.self, from: data)
             } catch { api = nil }
         }
+        do {
+            let (data, _) = try await infoData
+            info = try JSONDecoder().decode(IPInfoResponse.self, from: data)
+        } catch { info = nil }
 
         guard who != nil || api != nil else { throw IPError.noData }
         if let api, api.status == "fail" { throw IPError.api(api.message ?? "查询失败") }
         if let who, who.success == false { throw IPError.api("查询失败") }
 
+        // 三源原始数据：比对页并排展示，口径不一致时以既定规则（isDatacenter）取统一结论
+        let infoCoords = info?.loc?.split(separator: ",").compactMap { Double($0) }
+        let infoLat = infoCoords?.first
+        let infoLon: Double? = {
+            guard let coords = infoCoords, coords.count == 2 else { return nil }
+            return coords[1]
+        }()
+        sourceBreakdown = SourceBreakdown(
+            who: SourceFields(
+                country: who?.country ?? "-",
+                region: who?.region ?? "-",
+                city: who?.city ?? "-",
+                asn: who?.connection.flatMap { $0.asn.map { "AS\($0)" } } ?? "-",
+                isp: who?.connection?.isp ?? who?.connection?.org ?? "-",
+                latitude: who?.latitude,
+                longitude: who?.longitude
+            ),
+            api: SourceFields(
+                country: api?.country ?? "-",
+                region: api?.regionName ?? "-",
+                city: api?.city ?? "-",
+                asn: api?.as ?? "-",
+                isp: api?.isp ?? "-",
+                latitude: api?.lat,
+                longitude: api?.lon
+            ),
+            info: SourceFields(
+                country: info?.country ?? "-",
+                region: info?.region ?? "-",
+                city: info?.city ?? "-",
+                asn: info?.org ?? "-",
+                isp: info?.org ?? "-",
+                latitude: infoLat,
+                longitude: infoLon
+            )
+        )
+
         let asnText = who?.connection.flatMap { conn in conn.asn.map { "AS\($0)" } } ?? api?.as ?? "-"
-        let ipString = who?.ip ?? api?.query ?? ip ?? "未知"
+        let ipString = who?.ip ?? api?.query ?? info?.ip ?? ip ?? "未知"
         return IPReport(
             ip: ipString,
-            country: who?.country ?? api?.country ?? "-",
-            countryCode: who?.country_code ?? api?.countryCode ?? "",
-            region: who?.region ?? api?.regionName ?? "-",
-            city: who?.city ?? api?.city ?? "-",
-            zip: who?.postal ?? api?.zip ?? "-",
-            latitude: who?.latitude ?? api?.lat,
-            longitude: who?.longitude ?? api?.lon,
-            timezone: who?.timezone?.id ?? api?.timezone ?? "-",
-            isp: who?.connection?.isp ?? api?.isp ?? "-",
-            org: who?.connection?.org ?? api?.org ?? "-",
+            country: who?.country ?? api?.country ?? info?.country ?? "-",
+            countryCode: who?.country_code ?? api?.countryCode ?? info?.country ?? "",
+            region: who?.region ?? api?.regionName ?? info?.region ?? "-",
+            city: who?.city ?? api?.city ?? info?.city ?? "-",
+            zip: who?.postal ?? api?.zip ?? info?.postal ?? "-",
+            latitude: who?.latitude ?? api?.lat ?? infoLat,
+            longitude: who?.longitude ?? api?.lon ?? infoLon,
+            timezone: who?.timezone?.id ?? api?.timezone ?? info?.timezone ?? "-",
+            isp: who?.connection?.isp ?? api?.isp ?? info?.org ?? "-",
+            org: who?.connection?.org ?? api?.org ?? info?.org ?? "-",
             asn: asnText,
             isProxy: api?.proxy ?? false,
             isHosting: api?.hosting ?? false,
