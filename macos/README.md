@@ -8,7 +8,7 @@ macOS 桌面版，与 iPhone 版同一套逻辑、同一份源码。
 **`.xcodeproj`（手写工程）**，不是 Swift Package。
 
 - 工程：`IPPurity-macOS.xcodeproj`（target `IPPurity-macOS`，产物 `IPPurity-macOS.app`）
-- Swift 源码**不复制**：14 个 Swift 文件用相对路径引用 `../IPPurity/` 下的原文件
+- Swift 源码**不复制**：15 个 Swift 文件用相对路径引用 `../IPPurity/` 下的原文件
   （`Shared` group，`path = ../IPPurity`），只此一份，不会两份漂移。
 - macOS 专属文件只放在 `macos/` 里：`Info.plist`、`IPPurity.entitlements`、
   `make-icns.sh` 生成的 `IPPurity.icns`、本 README、`PASTEBOARD-NOTE.md`。
@@ -23,6 +23,9 @@ macOS 桌面版，与 iPhone 版同一套逻辑、同一份源码。
   纯度概率 / 机房概率 / 代理概率，等级、结论、适用场景（AI 工具、电商平台、
   视频流媒体、游戏娱乐）全部从这三个概率算出来，同一份结果里不会各说各话；
   检测历史最近 20 条，点一条重新检测；一键复制 IP。
+  首页是新版布局：地球 hero 卡 + 纯度概览（三概率进度条）+ IP 信息 + 风险检测。
+- **主题设置**：深色 / 浅色 / 跟随系统三档，默认是深色参考图样式，选了存本地、下次打开沿用。
+  （底部毛玻璃标签栏是 iOS 专属，macOS 用系统标签栏。）
 - **连通**：44 个平台按中国 / 日本 / 美国 / 全球分组，每站 3 轮轻量探测取中位数；
   每组标题实时显示“可达 X/Y · 平均 Zms”，可单独刷新；测完自动循环接着测（持续监测），
   数字持续更新。另有本机到全球 13 个节点的延迟列表。
@@ -79,7 +82,8 @@ ip-purity-app/
 │   ├── DeepQueryView.swift         # 深度页
 │   ├── AIRiskService.swift         # AI 风险探测
 │   ├── AIRiskView.swift            # AI 风险页
-│   └── NetworkProbes.swift         # 端口 / DNSBL / STUN / CF trace / RDAP
+│   ├── NetworkProbes.swift         # 端口 / DNSBL / STUN / CF trace / RDAP
+│   └── Theme.swift                 # 主题（深色/浅色/跟随系统）+ 调色板 + 主题设置页
 └── macos/                           # ← 本目录（macOS 专属，新增）
     ├── IPPurity-macOS.xcodeproj/
     │   ├── project.pbxproj          # 手写工程：macOS 13+，Bundle ID com.ippurity.app
@@ -101,10 +105,12 @@ iOS v2.0 构建通过（run #70，提交 `14b04710`）后，macOS 合入已做�
 3. `Components.swift` 评分环 `.onChange`：macOS 13 用单参数版，iOS 17 用双参数版。
 4. `ContentView.swift` AI 风险 Tab 图标：macOS 13 没有 `brain.head.profile`（SF Symbols 5），
    用 `brain` 替代；iOS 仍用 `brain.head.profile`。
-5. 工程登记了 9 个新文件（`Localization.swift` + 8 个 v2.0 文件），
+5. 工程登记了 10 个新文件（`Localization.swift` + 8 个 v2.0 文件 + 新 UI 的 `Theme.swift`），
    按新 Swift 文件登记 pbxproj 四处的规矩：PBXBuildFile、PBXFileReference、
    Shared group、Sources 阶段；`MARKETING_VERSION` 1.0 → 2.0，
    `CURRENT_PROJECT_VERSION` 1 → 3（与 iOS Info.plist 的 2.0 build 3 对齐）。
+6. 新 UI 的 `Theme.swift` 里有一处 iOS-only 修饰符
+   `.navigationBarTitleDisplayMode(.inline)`，已用 `#if os(iOS)` 包住（macOS 上没有这个修饰符）。
 
 合入方案原文见 `PASTEBOARD-NOTE.md`。
 
@@ -184,14 +190,16 @@ xcodebuild -project IPPurity-macOS.xcodeproj -scheme IPPurity-macOS \
 ## 本地验证（这台 Linux 虚拟机上已做，2026-12-05）
 
 - ✅ `Info.plist`、`IPPurity.entitlements`：合法 plist XML（`plistlib` 解析通过），版本 2.0 build 3
-- ✅ `project.pbxproj`：大括号/圆括号平衡；14 个 Swift 文件引用路径全部真实存在；
-  Sources 阶段 14 个文件、Shared group 14 个子项；9 个新文件四处登记齐全；
+- ✅ `project.pbxproj`：大括号/圆括号平衡；15 个 Swift 文件引用路径全部真实存在；
+  Sources 阶段 15 个文件、Shared group 15 个子项；10 个新文件四处登记齐全；
   ID 无重复；`MARKETING_VERSION` 2.0、`CURRENT_PROJECT_VERSION` 3（Debug/Release 各两处）
 - ✅ 共享源码：无残留未分支的 iOS-only API（`UIPasteboard` / `.keyboardType` /
-  `.autocapitalization` / 双参数 `onChange` / `brain.head.profile` 全部在 `#if/#else` 内）；
+  `.autocapitalization` / 双参数 `onChange` / `brain.head.profile` /
+  `.navigationBarTitleDisplayMode` 全部在 `#if/#else` 内，新 UI 自带的 iOS 专属
+  标签栏、前后台通知、`.toolbar(.hidden, for: .tabBar)` 也已由 iOS 侧包在 `#if os(iOS)` 内）；
   `NetworkProbes.swift` 的代理检测用 `CFNetworkCopySystemProxySettings` + 字符串键，
   macOS 可用；`getifaddrs` 是 Darwin 接口，macOS 可用
-- ✅ `ContentView.swift`、`Components.swift`：按 macOS / iOS 两个分支分别算，
+- ✅ `ContentView.swift`、`Components.swift`、`Theme.swift`：按 macOS / iOS 两个分支分别算，
   大括号、圆括号都平衡
 - ✅ `make-icns.sh`：`bash -n` 语法检查通过（含 macOS 检测，未在 Linux 上执行）
 - ✅ `IPPurity-macOS.xcscheme`：XML 格式正确，`BlueprintIdentifier` 与
