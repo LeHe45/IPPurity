@@ -196,7 +196,9 @@ struct ThemeSettingsView: View {
                 }
             }
             .navigationTitle("theme.title".localized(lang))
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("theme.done".localized(lang)) { dismiss() }
