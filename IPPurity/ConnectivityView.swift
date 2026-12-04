@@ -24,9 +24,11 @@ struct ConnectivityView: View {
         .task {
             if !checker.started {
                 await checker.runAll()
-                await checker.runLatency()
+            } else {
+                checker.startLive()
             }
         }
+        .onDisappear { checker.stopLive() }
         .onAppear { appeared = true }
     }
 
@@ -44,10 +46,7 @@ struct ConnectivityView: View {
                 }
                 Spacer()
                 Button {
-                    Task {
-                        await checker.runAll()
-                        await checker.runLatency()
-                    }
+                    Task { await checker.runAll() }
                 } label: {
                     Label("connect.retest".localized(lang), systemImage: "arrow.clockwise")
                         .font(.system(size: 13, weight: .bold))
@@ -57,8 +56,6 @@ struct ConnectivityView: View {
                         .background(Color.white.opacity(0.1))
                         .clipShape(Capsule())
                 }
-                .disabled(checker.isRunning)
-                .opacity(checker.isRunning ? 0.5 : 1)
             }
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -72,11 +69,12 @@ struct ConnectivityView: View {
                 }
                 Spacer()
                 if checker.isRunning {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                    Text("connect.testing".localized(lang))
+                    PulsingDot(color: Color(red: 0.20, green: 0.85, blue: 0.55))
+                    Text("connect.live".localized(lang)
+                        .replacingOccurrences(of: "{n}", with: "\(checker.liveCycle + 1)"))
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.7))
+                        .contentTransition(.numericText())
                 } else if checker.started {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(Color(red: 0.20, green: 0.85, blue: 0.55))
@@ -120,8 +118,6 @@ struct ConnectivityView: View {
                         .background(Color.white.opacity(0.08))
                         .clipShape(Capsule())
                 }
-                .disabled(checker.isRunning)
-                .opacity(checker.isRunning ? 0.5 : 1)
             }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, platform in
@@ -164,16 +160,19 @@ struct ConnectivityView: View {
                     Spacer()
                     if target.status == .testing {
                         PulsingDot(color: Color(red: 0.30, green: 0.80, blue: 0.85))
-                    } else if let ms = target.latencyMs {
+                    }
+                    if let ms = target.latencyMs {
                         Text("\(ms)ms")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                             .foregroundColor(latencyColor(ms))
                             .contentTransition(.numericText())
                     } else if target.status.isDone {
-                        Text("connect.timeout".localized(lang))
+                        Text(target.status == .failed
+                            ? "connect.failed".localized(lang)
+                            : "connect.timeout".localized(lang))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(.white.opacity(0.45))
-                    } else {
+                    } else if target.status != .testing {
                         Text("-")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundColor(.white.opacity(0.3))
@@ -220,9 +219,11 @@ private struct PlatformCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer()
+                // 重测时数字不断档：上一轮的中位数一直留着，旁边多一个呼吸点表示正在刷新
                 if platform.status == .testing {
                     PulsingDot(color: Color(red: 0.30, green: 0.80, blue: 0.85))
-                } else if let ms = platform.medianMs {
+                }
+                if let ms = platform.medianMs {
                     Text("\(ms)ms")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundColor(colorFor(ms))
@@ -232,6 +233,10 @@ private struct PlatformCard: View {
                     Text("connect.restricted".localized(lang))
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(Color(red: 1.00, green: 0.75, blue: 0.25))
+                } else if platform.status == .failed {
+                    Text("connect.failed".localized(lang))
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(Color(red: 1.00, green: 0.45, blue: 0.25))
                 } else if platform.status.isDone {
                     Text("connect.timeout".localized(lang))
                         .font(.system(size: 12, weight: .bold))
@@ -246,7 +251,7 @@ private struct PlatformCard: View {
             HStack(spacing: 5) {
                 ForEach(0..<PlatformCatalog.roundsPerPlatform, id: \.self) { round in
                     RoundDot(roundValue: round < platform.rounds.count ? platform.rounds[round] : nil,
-                             isCurrent: platform.status == .testing && platform.finishedRounds == round)
+                             isCurrent: platform.probingRound == round)
                 }
                 Spacer()
                 if platform.status == .restricted {
