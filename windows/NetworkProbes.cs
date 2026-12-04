@@ -115,6 +115,59 @@ public static class NetworkProbes
         }
     }
 
+    // MARK: - HTTP 探测（GET Range：只取首字节，轻量；206/200 都算通）
+    // 与 iOS build-129 的 httpRangeProbe 一致：不走 HEAD（个别站会把 HEAD 挂起拖慢），
+    // 量的是整次 HTTP 请求耗时（含 DNS 与建连），不是纯 TCP 建连。
+    public static async Task<HttpProbeOutcome> HttpGetRangeProbeAsync(string url, int timeoutSeconds = 6, CancellationToken ct = default)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+            request.Headers.TryAddWithoutValidation("Accept", "*/*");
+            request.Headers.TryAddWithoutValidation("Range", "bytes=0-0");
+            using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
+            // 只读 1 字节就计时，不下完整正文
+            try
+            {
+                var buffer = new byte[1];
+                await using var stream = await response.Content.ReadAsStreamAsync(cts.Token).ConfigureAwait(false);
+                await stream.ReadAsync(buffer, cts.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                // 正文读不到也不影响状态码判断
+            }
+            stopwatch.Stop();
+            return new HttpProbeOutcome
+            {
+                Status = StatusForCode((int)response.StatusCode),
+                StatusCode = (int)response.StatusCode,
+                LatencyMs = (int)stopwatch.ElapsedMilliseconds,
+                Challenged = false
+            };
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new HttpProbeOutcome { Status = ProbeStatus.Timeout };
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (HttpRequestException)
+        {
+            return new HttpProbeOutcome { Status = ProbeStatus.Failed };
+        }
+        catch
+        {
+            return new HttpProbeOutcome { Status = ProbeStatus.Failed };
+        }
+    }
+
     // MARK: - HTTP 探测（GET：拿正文前 8KB，判断是不是拦截页）
     public static async Task<HttpProbeOutcome> HttpGetProbeAsync(string url, int timeoutSeconds = 10, CancellationToken ct = default)
     {
