@@ -71,6 +71,9 @@ final class IPChecker: ObservableObject {
     @Published var report: IPReport?
     @Published var isLoading = false
     @Published var errorMessage: String?
+    /// 自动检测的内联状态（“正在检测…”）：自动检测进行中或失败时显示，
+    /// 绝不经过 errorMessage / 阻塞弹窗；手动检测开始或成功时清掉
+    @Published var autoStatusMessage: String?
     @Published var history: [IPReport] = []
     /// 三源原始数据（多源比对页用，不进历史记录）
     @Published var sourceBreakdown: SourceBreakdown?
@@ -122,7 +125,10 @@ final class IPChecker: ObservableObject {
         }
     }
 
-    func check(ip: String?) async {
+    /// - showAlert = true（默认）：手动检测，失败时 errorMessage 弹阻塞弹窗
+    /// - showAlert = false：自动检测（刚打开 / 回到前台），失败永不弹窗，
+    ///   只留内联“正在检测…”状态并静默重试，保留上次结果
+    func check(ip: String?, showAlert: Bool = true) async {
         let target = (ip ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !target.isEmpty && !Self.isValidIP(target) {
             errorMessage = "err.invalid".localized(AppLanguage.current)
@@ -132,52 +138,108 @@ final class IPChecker: ObservableObject {
         liveTargetIP = target.isEmpty ? nil : target
         isLoading = true
         errorMessage = nil
+        if showAlert {
+            autoStatusMessage = nil
+        } else {
+            autoStatusMessage = "auto.detecting".localized(AppLanguage.current)
+        }
         defer { isLoading = false }
         do {
-            let result = try await fetchReport(ip: target.isEmpty ? nil : target)
+            let result: IPReport
+            if showAlert {
+                result = try await fetchReport(ip: target.isEmpty ? nil : target)
+            } else {
+                result = try await fetchReportWithRetry(ip: target.isEmpty ? nil : target)
+            }
             report = result
             addToHistory(result)
+            autoStatusMessage = nil
         } catch {
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            if showAlert {
+                errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            } else {
+                // 自动检测失败：不弹阻塞弹窗，只留内联状态；
+                // 60 秒静默刷新循环会继续重试，保留上次结果
+                autoStatusMessage = "auto.detecting".localized(AppLanguage.current)
+            }
         }
     }
 
-    func checkMyIP() async { await check(ip: nil) }
+    func checkMyIP(showAlert: Bool = true) async { await check(ip: nil, showAlert: showAlert) }
 
     // MARK: - 三源并行查询
-    private func fetchReport(ip: String?) async throws -> IPReport {
-        let whoURL = URL(string: ip.map { "https://ipwho.is/\($0)" } ?? "https://ipwho.is/")!
-        let apiFields = "status,message,country,countryCode,regionName,city,zip,lat,lon,timezone,isp,org,as,mobile,proxy,hosting,query"
-        let apiURL = URL(string: ip.map { "http://ip-api.com/json/\($0)?fields=\(apiFields)" } ?? "http://ip-api.com/json/?fields=\(apiFields)")!
-        let infoURL = URL(string: ip.map { "https://ipinfo.io/\($0)/json" } ?? "https://ipinfo.io/json")!
+    /// 自动重试时交替换源：第 1 次三源并行，第 2 次只走 ipwho.is（HTTPS），
+    /// 第 3 次只走 ip-api.com；任一源有数据即算成功，不直接判“不是”
+    private enum FetchSource {
+        case all, whoOnly, apiOnly
+        var includesWho: Bool { self != .apiOnly }
+        var includesApi: Bool { self != .whoOnly }
+        var includesInfo: Bool { self == .all }
+    }
 
-        async let whoData = session.data(from: whoURL)
-        async let apiData = session.data(from: apiURL)
-        async let infoData = session.data(from: infoURL)
+    /// 自动检测专用：最多 3 次，退避 1 秒 / 2 秒，来源按 all → whoOnly → apiOnly 交替
+    private func fetchReportWithRetry(ip: String?) async throws -> IPReport {
+        let sources: [FetchSource] = [.all, .whoOnly, .apiOnly]
+        var lastError: Error = IPError.noData
+        for (index, source) in sources.enumerated() {
+            do {
+                return try await fetchReport(ip: ip, source: source)
+            } catch {
+                lastError = error
+                if index < sources.count - 1 {
+                    try? await Task.sleep(nanoseconds: UInt64(index + 1) * 1_000_000_000)
+                }
+            }
+        }
+        throw lastError
+    }
 
-        var who: IPWhoResponse?
-        var api: IPApiResponse?
-        var info: IPInfoResponse?
+    /// 单源查询：失败返回 nil（不抛错），调用方按“任一源有数据即成功”汇总
+    private func fetchWho(_ url: URL, enabled: Bool) async -> IPWhoResponse? {
+        guard enabled else { return nil }
         do {
-            let (data, _) = try await whoData
-            who = try JSONDecoder().decode(IPWhoResponse.self, from: data)
-        } catch { who = nil }
+            let (data, _) = try await session.data(from: url)
+            return try JSONDecoder().decode(IPWhoResponse.self, from: data)
+        } catch { return nil }
+    }
+
+    private func fetchApi(_ url: URL, enabled: Bool) async -> IPApiResponse? {
+        guard enabled else { return nil }
         do {
-            let (data, _) = try await apiData
-            api = try JSONDecoder().decode(IPApiResponse.self, from: data)
+            let (data, _) = try await session.data(from: url)
+            return try JSONDecoder().decode(IPApiResponse.self, from: data)
         } catch {
             // ip-api.com 偶发超时/失败时重试一次，避免“不知道”被当成“不是”；
             // 两次都失败时 api 保持 nil，后续按启发式判断，不直接判“不是”
             do {
                 try await Task.sleep(nanoseconds: 1_000_000_000)
-                let (data, _) = try await session.data(from: apiURL)
-                api = try JSONDecoder().decode(IPApiResponse.self, from: data)
-            } catch { api = nil }
+                let (data, _) = try await session.data(from: url)
+                return try JSONDecoder().decode(IPApiResponse.self, from: data)
+            } catch { return nil }
         }
+    }
+
+    private func fetchInfo(_ url: URL, enabled: Bool) async -> IPInfoResponse? {
+        guard enabled else { return nil }
         do {
-            let (data, _) = try await infoData
-            info = try JSONDecoder().decode(IPInfoResponse.self, from: data)
-        } catch { info = nil }
+            let (data, _) = try await session.data(from: url)
+            return try JSONDecoder().decode(IPInfoResponse.self, from: data)
+        } catch { return nil }
+    }
+
+    private func fetchReport(ip: String?, source: FetchSource = .all) async throws -> IPReport {
+        let whoURL = URL(string: ip.map { "https://ipwho.is/\($0)" } ?? "https://ipwho.is/")!
+        let apiFields = "status,message,country,countryCode,regionName,city,zip,lat,lon,timezone,isp,org,as,mobile,proxy,hosting,query"
+        let apiURL = URL(string: ip.map { "http://ip-api.com/json/\($0)?fields=\(apiFields)" } ?? "http://ip-api.com/json/?fields=\(apiFields)")!
+        let infoURL = URL(string: ip.map { "https://ipinfo.io/\($0)/json" } ?? "https://ipinfo.io/json")!
+
+        async let who = fetchWho(whoURL, enabled: source.includesWho)
+        async let api = fetchApi(apiURL, enabled: source.includesApi)
+        async let info = fetchInfo(infoURL, enabled: source.includesInfo)
+
+        let who = await who
+        let api = await api
+        let info = await info
 
         guard who != nil || api != nil else { throw IPError.noData }
         if let api, api.status == "fail" { throw IPError.api(api.message ?? "查询失败") }
