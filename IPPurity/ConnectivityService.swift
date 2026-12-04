@@ -92,11 +92,12 @@ final class ConnectivityChecker: ObservableObject {
 
     /// 一整轮：44 站分批并发 + 全球延迟并行跑，每轮结果实时刷。
     /// 延迟不等 44 站跑完（之前串行要等一整轮，延迟区半天全是“-”）。
+    /// 注意：async let 的两个绑定必须都在本作用域内 await，不能中途 return，
+    /// 否则编译报错（async let 从未被 await）。
     private func runCycle() async {
         async let platformCycle: Void = run(platforms: platforms)
         async let latencyCycle: Void = runLatencyCycle()
         await platformCycle
-        if Task.isCancelled { return }
         await latencyCycle
     }
 
