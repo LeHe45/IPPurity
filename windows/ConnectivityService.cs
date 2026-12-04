@@ -346,9 +346,48 @@ public sealed class ConnectivityChecker
     {
         target.Status = ProbeStatus.Testing;
         Changed?.Invoke();
-        var outcome = await NetworkProbes.HttpHeadProbeAsync(target.Url, timeoutSeconds: 8, ct).ConfigureAwait(false);
-        target.Status = outcome.Status;
-        target.LatencyMs = outcome.LatencyMs;
+        // 全球延迟：每站 3 轮 GET Range 取最快（与 iOS build-129 一致），超时 6 秒；
+        // 每轮出数就地更新，不用等 3 轮跑完。量的是整次 HTTP 请求耗时（含 DNS 与建连）。
+        int? best = null;
+        var sawRestricted = false;
+        var sawFailed = false;
+        for (var round = 0; round < 3; round++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var outcome = await NetworkProbes.HttpGetRangeProbeAsync(target.Url, timeoutSeconds: 6, ct).ConfigureAwait(false);
+            if (outcome.Status.Responded())
+            {
+                if (outcome.Status == ProbeStatus.Restricted)
+                {
+                    sawRestricted = true;
+                }
+                if (outcome.LatencyMs.HasValue)
+                {
+                    best = best.HasValue ? Math.Min(best.Value, outcome.LatencyMs.Value) : outcome.LatencyMs.Value;
+                    target.LatencyMs = best;
+                }
+                target.Status = outcome.Status;
+            }
+            else if (outcome.Status == ProbeStatus.Failed)
+            {
+                sawFailed = true;
+            }
+            Changed?.Invoke();
+            if (round < 2)
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(100), ct).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+            }
+        }
+        target.Status = best.HasValue
+            ? sawRestricted ? ProbeStatus.Restricted : ProbeStatus.Ok
+            : sawFailed ? ProbeStatus.Failed : ProbeStatus.Timeout;
         Changed?.Invoke();
     }
 }
