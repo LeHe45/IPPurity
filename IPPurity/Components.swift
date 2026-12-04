@@ -368,14 +368,19 @@ struct ScoreRingView: View {
         }
         #if os(macOS)
         .onChange(of: score) { newValue in
-        #else
-        .onChange(of: score) { _, newValue in
-        #endif
             withAnimation(.easeOut(duration: 1.0)) {
                 progress = CGFloat(newValue) / 100
                 animatedScore = CGFloat(newValue)
             }
         }
+        #else
+        .onChange(of: score) { _, newValue in
+            withAnimation(.easeOut(duration: 1.0)) {
+                progress = CGFloat(newValue) / 100
+                animatedScore = CGFloat(newValue)
+            }
+        }
+        #endif
     }
 
     private var levelIcon: String {
