@@ -22,6 +22,7 @@
 		2B3C4D5E0000000000000045 /* ConnectivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000055 /* ConnectivityView.swift */; };
 		2B3C4D5E0000000000000046 /* AIRiskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000056 /* AIRiskView.swift */; };
 		2B3C4D5E0000000000000047 /* DeepQueryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000057 /* DeepQueryView.swift */; };
+		3C4D5E6F0000000000000060 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C4D5E6F0000000000000061 /* Theme.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,6 +43,7 @@
 		2B3C4D5E0000000000000055 /* ConnectivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectivityView.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000056 /* AIRiskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRiskView.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000057 /* DeepQueryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepQueryView.swift; sourceTree = "<group>"; };
+		3C4D5E6F0000000000000061 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +90,7 @@
 				2B3C4D5E0000000000000055 /* ConnectivityView.swift */,
 				2B3C4D5E0000000000000056 /* AIRiskView.swift */,
 				2B3C4D5E0000000000000057 /* DeepQueryView.swift */,
+				3C4D5E6F0000000000000061 /* Theme.swift */,
 				1A2B3C4D0000000000000026 /* Assets.xcassets */,
 				1A2B3C4D0000000000000027 /* Info.plist */,
 			);
@@ -176,6 +179,7 @@
 				2B3C4D5E0000000000000045 /* ConnectivityView.swift in Sources */,
 				2B3C4D5E0000000000000046 /* AIRiskView.swift in Sources */,
 				2B3C4D5E0000000000000047 /* DeepQueryView.swift in Sources */,
+				3C4D5E6F0000000000000060 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
