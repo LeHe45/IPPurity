@@ -84,12 +84,52 @@ final class IPChecker: ObservableObject {
 
     init() { loadHistory() }
 
+    /// 实时循环的目标：nil = 本机 IP，有值 = 该 IP（查哪个就跟测哪个）
+    private var liveTargetIP: String?
+    private var liveIPTask: Task<Void, Never>?
+    /// 本机/指定 IP 每 60 秒静默刷新一次（只在前台跑；按每天前台 2 小时算约 120 次/天，免费接口额度够用）
+    private let liveIPInterval: UInt64 = 60_000_000_000
+
+    var isLiveIP: Bool { liveIPTask != nil }
+
+    /// 启动 IP 实时循环（幂等：已在跑就不重复启动）
+    func startLiveIP() {
+        guard liveIPTask == nil else { return }
+        liveIPTask = Task { [weak self] in
+            guard let self else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: self.liveIPInterval)
+                if Task.isCancelled { break }
+                await self.refreshTargetQuietly()
+            }
+        }
+    }
+
+    func stopLiveIP() {
+        liveIPTask?.cancel()
+        liveIPTask = nil
+    }
+
+    /// 静默刷新当前目标：不闪加载态、不弹错、失败保留上次结果；手动检测进行中时跳过
+    private func refreshTargetQuietly() async {
+        guard !isLoading else { return }
+        do {
+            let result = try await fetchReport(ip: liveTargetIP)
+            report = result
+            addToHistory(result)
+        } catch {
+            // 网络抖动等失败时保留上次结果，不打扰用户
+        }
+    }
+
     func check(ip: String?) async {
         let target = (ip ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !target.isEmpty && !Self.isValidIP(target) {
             errorMessage = "err.invalid".localized(AppLanguage.current)
             return
         }
+        // 实时循环跟随当前查的 IP：输了厂商 IP 就持续测它，点本机 IP 就回到本机
+        liveTargetIP = target.isEmpty ? nil : target
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
