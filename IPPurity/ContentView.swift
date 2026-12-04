@@ -116,7 +116,6 @@ struct ContentView: View {
         .tint(Color(red: 0.30, green: 0.80, blue: 0.85))
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
-        .toolbarVisibility(.hidden, for: .tabBar)
         .padding(.bottom, 96)
         #endif
     }
