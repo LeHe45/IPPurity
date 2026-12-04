@@ -21,6 +21,7 @@
 		2B3C4D5E000000000000001C /* AIRiskService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E000000000000002F /* AIRiskService.swift */; };
 		2B3C4D5E000000000000001D /* AIRiskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000036 /* AIRiskView.swift */; };
 		2B3C4D5E000000000000001E /* NetworkProbes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000037 /* NetworkProbes.swift */; };
+		2B3C4D5E000000000000001F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000038 /* Theme.swift */; };
 		2B3C4D5E0000000000000015 /* IPPurity.icns in Resources */ = {isa = PBXBuildFile; fileRef = 2B3C4D5E0000000000000028 /* IPPurity.icns */; };
 /* End PBXBuildFile section */
 
@@ -40,6 +41,7 @@
 		2B3C4D5E000000000000002F /* AIRiskService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRiskService.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000036 /* AIRiskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRiskView.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000037 /* NetworkProbes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkProbes.swift; sourceTree = "<group>"; };
+		2B3C4D5E0000000000000038 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000026 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000027 /* IPPurity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IPPurity.entitlements; sourceTree = "<group>"; };
 		2B3C4D5E0000000000000028 /* IPPurity.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = IPPurity.icns; sourceTree = "<group>"; };
@@ -90,6 +92,7 @@
 				2B3C4D5E000000000000002F /* AIRiskService.swift */,
 				2B3C4D5E0000000000000036 /* AIRiskView.swift */,
 				2B3C4D5E0000000000000037 /* NetworkProbes.swift */,
+				2B3C4D5E0000000000000038 /* Theme.swift */,
 			);
 			name = Shared;
 			path = ../IPPurity;
@@ -187,6 +190,7 @@
 				2B3C4D5E000000000000001C /* AIRiskService.swift in Sources */,
 				2B3C4D5E000000000000001D /* AIRiskView.swift in Sources */,
 				2B3C4D5E000000000000001E /* NetworkProbes.swift in Sources */,
+				2B3C4D5E000000000000001F /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
