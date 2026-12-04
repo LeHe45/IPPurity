@@ -5,6 +5,7 @@ struct DeepQueryView: View {
     @ObservedObject var checker: DeepQueryChecker
     @ObservedObject var ipChecker: IPChecker
     var lang: AppLanguage
+    @Environment(\.themePalette) private var palette
 
     private var report: IPReport? { ipChecker.report }
     private var breakdown: SourceBreakdown? { ipChecker.sourceBreakdown }
@@ -41,10 +42,10 @@ struct DeepQueryView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("deep.title".localized(lang))
                         .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Text("deep.subtitle".localized(lang))
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(palette.textMuted)
                 }
                 Spacer()
                 Button {
@@ -52,10 +53,10 @@ struct DeepQueryView: View {
                 } label: {
                     Label("connect.retest".localized(lang), systemImage: "arrow.clockwise")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.1))
+                        .background(palette.surfaceStrong)
                         .clipShape(Capsule())
                 }
                 .disabled(checker.isRunning)
@@ -77,7 +78,7 @@ struct DeepQueryView: View {
                 Spacer()
                 if checker.isRunning {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: palette.text))
                 }
             }
         }
@@ -90,11 +91,11 @@ struct DeepQueryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("deep.compare.title".localized(lang))
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
             if checker.comparison.isEmpty {
                 Text("deep.empty".localized(lang))
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.55))
+                    .foregroundColor(palette.textMuted)
             } else {
                 // 表头
                 HStack {
@@ -108,12 +109,12 @@ struct DeepQueryView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .font(.system(size: 11, weight: .bold))
-                .foregroundColor(.white.opacity(0.45))
+                .foregroundColor(palette.textTertiary)
                 ForEach(checker.comparison) { row in
                     HStack(alignment: .top) {
                         Text(row.field.localized(lang))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.65))
+                            .foregroundColor(palette.textSecondary)
                             .frame(width: 52, alignment: .leading)
                         CompareValue(text: row.whoValue, match: row.match)
                         CompareValue(text: row.apiValue, match: row.match)
@@ -121,12 +122,12 @@ struct DeepQueryView: View {
                     }
                     .padding(.vertical, 3)
                     if row.id != checker.comparison.last?.id {
-                        Divider().background(Color.white.opacity(0.06))
+                        Divider().background(palette.divider)
                     }
                 }
                 Text("deep.compare.note".localized(lang))
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.45))
+                    .foregroundColor(palette.textTertiary)
             }
         }
         .padding(16)
@@ -138,28 +139,28 @@ struct DeepQueryView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("deep.traffic.title".localized(lang))
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
             if let traffic = checker.traffic {
                 HStack(spacing: 10) {
                     Image(systemName: traffic == .human ? "person.fill" : (traffic == .machine ? "cpu.fill" : "person.2.fill"))
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                         .frame(width: 32, height: 32)
-                        .background(Color.white.opacity(0.1))
+                        .background(palette.surfaceStrong)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(traffic.displayName(lang))
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(palette.text)
                         Text("deep.traffic.rule".localized(lang))
                             .font(.system(size: 12))
-                            .foregroundColor(.white.opacity(0.55))
+                            .foregroundColor(palette.textMuted)
                     }
                 }
             } else {
                 Text("deep.empty".localized(lang))
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.55))
+                    .foregroundColor(palette.textMuted)
             }
         }
         .padding(16)
@@ -172,11 +173,11 @@ struct DeepQueryView: View {
             HStack {
                 Text("deep.ports.title".localized(lang))
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(palette.text)
                 Spacer()
                 Text("deep.ports.subtitle".localized(lang))
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(palette.textMuted)
             }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 ForEach(checker.ports) { port in
@@ -186,10 +187,10 @@ struct DeepQueryView: View {
                             .frame(width: 7, height: 7)
                         Text(port.label)
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(palette.text)
                         Text("\(port.port)")
                             .font(.system(size: 12, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.5))
+                            .foregroundColor(palette.textMuted)
                         Spacer()
                         if port.status == .testing {
                             PulsingDot(color: Color(red: 0.30, green: 0.80, blue: 0.85))
@@ -201,12 +202,12 @@ struct DeepQueryView: View {
                         } else if port.status.isDone {
                             Text("deep.port.closed".localized(lang))
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(.white.opacity(0.45))
+                                .foregroundColor(palette.textTertiary)
                         }
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 9)
-                    .background(Color.white.opacity(0.05))
+                    .background(palette.surfaceSoft)
                     .clipShape(RoundedRectangle(cornerRadius: 11))
                 }
             }
@@ -220,12 +221,12 @@ struct DeepQueryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("deep.dnsbl.title".localized(lang))
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
             ForEach(checker.dnsbl) { item in
                 HStack(spacing: 10) {
                     Text(item.label)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Spacer()
                     switch item.result {
                     case .clean:
@@ -239,17 +240,17 @@ struct DeepQueryView: View {
                     case .failed:
                         Text("deep.failed".localized(lang))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.45))
+                            .foregroundColor(palette.textTertiary)
                     }
                 }
                 .padding(.vertical, 3)
                 if item.id != checker.dnsbl.last?.id {
-                    Divider().background(Color.white.opacity(0.06))
+                    Divider().background(palette.divider)
                 }
             }
             Text("deep.dnsbl.note".localized(lang))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.45))
+                .foregroundColor(palette.textTertiary)
         }
         .padding(16)
         .glassCard()
@@ -260,14 +261,14 @@ struct DeepQueryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("deep.dns.title".localized(lang))
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
             if !checker.dnsChecked {
                 HStack {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: palette.text))
                     Text("deep.testing".localized(lang))
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(palette.textSecondary)
                 }
             } else {
                 KVRow(label: "deep.dns.resolver".localized(lang), value: checker.resolverIP ?? "-")
@@ -278,7 +279,7 @@ struct DeepQueryView: View {
                 HStack(spacing: 10) {
                     Text("deep.dns.verdict".localized(lang))
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.65))
+                        .foregroundColor(palette.textSecondary)
                     Spacer()
                     Text(dnsVerdictText(verdict))
                         .font(.system(size: 12, weight: .bold))
@@ -299,7 +300,7 @@ struct DeepQueryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("deep.stun.title".localized(lang))
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
             ForEach(checker.stunResults) { item in
                 HStack(spacing: 10) {
                     if item.status == .testing {
@@ -311,27 +312,27 @@ struct DeepQueryView: View {
                     }
                     Text(item.server)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
                     Spacer()
                     if let ip = item.mappedIP {
                         Text(ip)
                             .font(.system(size: 12, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.85))
+                            .foregroundColor(palette.textHigh)
                     } else if item.status.isDone {
                         Text("connect.timeout".localized(lang))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.45))
+                            .foregroundColor(palette.textTertiary)
                     }
                 }
                 .padding(.vertical, 3)
                 if item.id != checker.stunResults.last?.id {
-                    Divider().background(Color.white.opacity(0.06))
+                    Divider().background(palette.divider)
                 }
             }
             HStack(spacing: 10) {
                 Text("deep.stun.verdict".localized(lang))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.65))
+                    .foregroundColor(palette.textSecondary)
                 Spacer()
                 Text(stunVerdictText(checker.stunVerdict))
                     .font(.system(size: 12, weight: .bold))
@@ -343,7 +344,7 @@ struct DeepQueryView: View {
             }
             Text("deep.stun.note".localized(lang))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.45))
+                .foregroundColor(palette.textTertiary)
         }
         .padding(16)
         .glassCard()
@@ -354,14 +355,14 @@ struct DeepQueryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("deep.cf.title".localized(lang))
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
             if !checker.cloudflareChecked {
                 HStack {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: palette.text))
                     Text("deep.testing".localized(lang))
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(palette.textSecondary)
                 }
             } else if let cf = checker.cloudflare {
                 KVRow(label: "deep.cf.ip".localized(lang), value: cf.ip)
@@ -380,7 +381,7 @@ struct DeepQueryView: View {
             } else {
                 Text("deep.failed".localized(lang))
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.55))
+                    .foregroundColor(palette.textMuted)
             }
         }
         .padding(16)
@@ -392,14 +393,14 @@ struct DeepQueryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("deep.rdap.title".localized(lang))
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
             if !checker.rdapChecked {
                 HStack {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: palette.text))
                     Text("deep.testing".localized(lang))
                         .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(palette.textSecondary)
                 }
             } else if let rdap = checker.rdap {
                 KVRow(label: "deep.rdap.cidr".localized(lang), value: rdap.cidr)
@@ -411,7 +412,7 @@ struct DeepQueryView: View {
             } else {
                 Text("deep.unsupported".localized(lang))
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.55))
+                    .foregroundColor(palette.textMuted)
             }
         }
         .padding(16)
@@ -421,7 +422,7 @@ struct DeepQueryView: View {
     private var noteCard: some View {
         Text("deep.note".localized(lang))
             .font(.caption)
-            .foregroundColor(.white.opacity(0.4))
+            .foregroundColor(palette.textTertiary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
     }
@@ -432,7 +433,7 @@ struct DeepQueryView: View {
         case .ok: return Color(red: 0.20, green: 0.85, blue: 0.55)
         case .timeout, .failed: return Color(red: 1.00, green: 0.30, blue: 0.35)
         case .testing: return Color(red: 0.30, green: 0.80, blue: 0.85)
-        default: return .white.opacity(0.3)
+        default: return palette.textFaint
         }
     }
 
@@ -449,7 +450,7 @@ struct DeepQueryView: View {
         switch verdict {
         case .match: return Color(red: 0.20, green: 0.85, blue: 0.55)
         case .mismatch: return Color(red: 1.00, green: 0.30, blue: 0.35)
-        case .unknown, .notRun: return .white.opacity(0.5)
+        case .unknown, .notRun: return palette.textMuted
         }
     }
 
@@ -466,7 +467,7 @@ struct DeepQueryView: View {
         switch verdict {
         case .consistent: return Color(red: 0.20, green: 0.85, blue: 0.55)
         case .mismatch: return Color(red: 1.00, green: 0.30, blue: 0.35)
-        case .unreachable, .notRun: return .white.opacity(0.5)
+        case .unreachable, .notRun: return palette.textMuted
         }
     }
 }
@@ -476,6 +477,7 @@ private struct StatusPill: View {
     let on: Bool
     let onText: String
     let offText: String
+    @Environment(\.themePalette) private var palette
 
     var body: some View {
         HStack(spacing: 6) {
@@ -484,14 +486,14 @@ private struct StatusPill: View {
                 .frame(width: 7, height: 7)
             Text(label)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.white.opacity(0.65))
+                .foregroundColor(palette.textSecondary)
             Text(on ? onText : offText)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Color.white.opacity(0.07))
+        .background(palette.surface)
         .clipShape(Capsule())
     }
 }
@@ -499,11 +501,12 @@ private struct StatusPill: View {
 private struct CompareValue: View {
     let text: String
     let match: Bool
+    @Environment(\.themePalette) private var palette
 
     var body: some View {
         Text(text)
             .font(.system(size: 12))
-            .foregroundColor(match ? .white.opacity(0.85) : Color(red: 1.00, green: 0.75, blue: 0.25))
+            .foregroundColor(match ? palette.textHigh : Color(red: 1.00, green: 0.75, blue: 0.25))
             .frame(maxWidth: .infinity, alignment: .leading)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
@@ -513,16 +516,17 @@ private struct CompareValue: View {
 private struct KVRow: View {
     let label: String
     let value: String
+    @Environment(\.themePalette) private var palette
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Text(label)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(.white.opacity(0.65))
+                .foregroundColor(palette.textSecondary)
             Spacer()
             Text(value)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundColor(palette.text)
                 .multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 2)
