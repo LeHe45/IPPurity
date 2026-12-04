@@ -25,27 +25,33 @@ struct ContentView: View {
     private var palette: ThemePalette { themeManager.palette(for: effectiveScheme) }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            tabView
-            #if os(iOS)
-            glassTabBar
-            #endif
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                tabView
+                #if os(iOS)
+                topBackdrop(safeTop: geo.safeAreaInsets.top)
+                glassTabBar
+                #endif
+            }
         }
         .environment(\.themePalette, palette)
         .task {
+            // 进界面就自动开始实时测：连通 44 站循环 + 本机 IP 循环（60 秒静默刷新），
+            // 不用点进连通页；首页 hero 的 X/44 从打开起就是实时数字
+            connectivityChecker.startLive()
+            checker.startLiveIP()
             if checker.report == nil {
                 await checker.checkMyIP()
             }
-            // 实时连通循环随 App 启动：首页 hero 卡要一直显示最新 43/44，
-            // 切到连通页也不停；切后台才停，回来自动续测
-            connectivityChecker.startLive()
         }
         #if os(iOS)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             connectivityChecker.stopLive()
+            checker.stopLiveIP()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             connectivityChecker.startLive()
+            checker.startLiveIP()
         }
         #endif
         .sheet(isPresented: $showThemeSettings) {
@@ -79,28 +85,55 @@ struct ContentView: View {
                     Label("tab.home".localized(lang), systemImage: "shield.lefthalf.filled")
                 }
                 .tag(0)
+                #if os(iOS)
+                .toolbar(.hidden, for: .tabBar)
+                #endif
             ConnectivityView(checker: connectivityChecker, lang: lang)
                 .tabItem {
                     Label("tab.connect".localized(lang), systemImage: "network")
                 }
                 .tag(1)
+                #if os(iOS)
+                .toolbar(.hidden, for: .tabBar)
+                #endif
             AIRiskView(checker: aiRiskChecker, ipChecker: checker, lang: lang)
                 .tabItem {
                     Label("tab.ai".localized(lang), systemImage: aiTabIcon)
                 }
                 .tag(2)
+                #if os(iOS)
+                .toolbar(.hidden, for: .tabBar)
+                #endif
             DeepQueryView(checker: deepQueryChecker, ipChecker: checker, lang: lang)
                 .tabItem {
                     Label("tab.deep".localized(lang), systemImage: "doc.text.magnifyingglass")
                 }
                 .tag(3)
+                #if os(iOS)
+                .toolbar(.hidden, for: .tabBar)
+                #endif
         }
         .tint(Color(red: 0.30, green: 0.80, blue: 0.85))
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
+        .toolbarVisibility(.hidden, for: .tabBar)
         .padding(.bottom, 96)
         #endif
     }
+
+    // MARK: - 顶部状态栏遮罩（iOS）：不透明底色条盖住状态栏区域，
+    // 列表上滑时内容从它下面滑过，不会和状态栏时间重叠
+    #if os(iOS)
+    private func topBackdrop(safeTop: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            palette.background
+                .frame(height: max(safeTop, 0))
+            Spacer()
+        }
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+    }
+    #endif
 
     // MARK: - 底部毛玻璃标签栏（参考图样式，iOS；macOS 用系统标签栏）
     #if os(iOS)
